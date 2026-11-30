@@ -7,9 +7,9 @@ from jaxadi import convert
 
 from jaxadi._expand import translate as expand_translate   # NOTE NEW
 
-def wrap_convert(f):
+def wrap_convert(f, expand=True):
     """Convert a CasADi function into a JAX-compatible and JIT-compiled function."""
-    f_converted = convert(f, translate=expand_translate)   # NOTE NEW: was convert(f) 
+    f_converted = convert(f, translate=expand_translate) if expand else convert(f)    
     f_jitted = jax.jit(f_converted)
 
     @jax.jit
@@ -1024,3 +1024,195 @@ class AlienGo_CAMS:
         feasible_flags = casadi.mmin(ellipses) > 1
 
         return feasible_flags   
+
+
+class UlixArm_CAMS:
+    def __init__(self, name, conf):
+        """
+        name : (str) Name of the casadi-model (only 'running_model' is used)
+        conf : (object) Configuration object (conf_ulixarm.py)
+        """
+        self.name = name
+        self.conf = conf
+
+        self.nq = self.conf.nq      # number of active joints (5)
+        self.nu = self.conf.na      # number of controls (joint velocities)
+
+        # Cost function parameters
+        self.offset = self.conf.cost_funct_param[0]
+        self.scale = self.conf.cost_funct_param[1]
+        self.alpha_obs = self.conf.soft_max_param[0]          # soft abs coefficient (obstacle)
+        self.alpha_peak = self.conf.soft_max_param[1]         # soft abs coefficient (peak)
+        self.weights = np.copy(self.conf.cost_weights_running) # [w_d, w_peak, w_ob, w_q, w_z, w_u]
+
+        # Obstacles: 3 ellipses (centers and full axes)
+        self.XC = self.conf.obs_param[0:6:2]    # [XC1, XC2, XC3]
+        self.YC = self.conf.obs_param[1:6:2]    # [YC1, YC2, YC3]
+        self.A = self.conf.obs_param[6:12:2]    # [A1, A2, A3]
+        self.B = self.conf.obs_param[7:12:2]    # [B1, B2, B3]
+
+        self.x_des = self.conf.TARGET_STATE[0]
+        self.y_des = self.conf.TARGET_STATE[1]
+
+        # Create CasADi symbolic variables for state and control
+        cxt = casadi.SX.sym("x", self.conf.nb_state, 1)
+        cu = casadi.SX.sym("u", self.conf.nb_action, 1) 
+        
+        # Forward kinematics 
+        cpin.framesForwardKinematics(self.conf.cmodel, self.conf.cdata, cxt[:self.nq])
+        
+        ee_id = self.conf.robot_model.getFrameId(self.conf.end_effector_frame_id)              # frame id
+        wrist_ids = [self.conf.robot_model.getJointId(n) for n in self.conf.wrist_joints]       # joint ids (used with oMi)
+
+        # Define CasADi functions for end-effector position and wrist heights
+        self.p_ee = casadi.Function('p_ee', [cxt], [self.conf.cdata.oMf[ee_id].translation])
+        self.z_wrist = casadi.Function('z_wrist', [cxt], [casadi.vertcat(self.conf.cdata.oMi[wrist_ids[0]].translation[2], self.conf.cdata.oMi[wrist_ids[1]].translation[2])])
+
+        # Define CasADi functions for cost, dynamics, constraints and feasibility
+        self.x_next_tau = casadi.Function('x_next', [cxt, cu], [self.simulate_fun_tau(cxt, cu)])
+        self.cost_tau = casadi.Function('cost', [cxt, cu], [self.cost_fun_tau(cxt, cu)])
+        self.check_feasible = casadi.Function('check_ICS_feasible', [cxt], [self.check_ICS_feasible(cxt)])
+        self.ineq_constr_fun = casadi.Function('ineq_constraint_fun', [cxt], [self.ineq_constraint_fun(cxt)])
+        self.eq_constr_fun = casadi.Function('eq_constraint_fun', [cxt], [self.eq_constraint_fun(cxt)])
+
+        # Wrap CasADi functions for JAX compatibility
+        self.p_ee_jax_wrapped = wrap_convert(self.p_ee, expand = self.conf.expand_translate)
+        self.dynamics_tau_func_wrapped = wrap_convert(self.x_next_tau, expand = self.conf.expand_translate)
+        self.cost_tau_func_wrapped = wrap_convert(self.cost_tau, expand = self.conf.expand_translate)
+        self.check_feasible_wrapped = wrap_convert(self.check_feasible, expand = self.conf.expand_translate)
+        self.constraint_func_wrapped = wrap_convert(self.ineq_constr_fun, expand = self.conf.expand_translate)       # inequalities (name used by main.py and TO.py)
+        self.eq_constraint_func_wrapped = wrap_convert(self.eq_constr_fun, expand = self.conf.expand_translate)      # equality (plane)
+        self.z_wrist_jax_wrapped = wrap_convert(self.z_wrist, expand = self.conf.expand_translate)
+        self.ik_on_plane_wrapped = jax.jit(self.ik_on_plane_fun, static_argnames=("n_iter",))
+
+    
+    def simulate_fun_tau(self, x, u):
+        """Integrate dynamics. First-order Euler integration."""
+        return x + self.conf.dt * casadi.vertcat(u, 1)
+
+   
+    def ellipses(self, p_ee):
+        """Normalized ellipse functions of the EE position: < 1 inside, = 1 on the border, > 1 outside (3,)."""
+        # ((x - XC)/(A/2))^2 + ((y - YC)/(B/2))^2
+        return casadi.vertcat(*[((p_ee[0] - self.XC[j]) / (self.A[j] / 2))**2 + ((p_ee[1] - self.YC[j]) / (self.B[j] / 2))**2 for j in range(3)])
+    
+
+    def bound_control_cost(self, u):
+        """Control cost c(u): effort + barrier on the velocity limits"""
+        u_cost = 0
+        for i in range(self.nu):
+            u_cost += u[i]**2 + self.conf.w_b * (u[i] / self.conf.u_max[i])**8
+        return u_cost
+
+    
+    def cost_fun_tau(self, x, u):
+        """Running cost c(x, u)."""
+        p_ee = self.p_ee(x)
+        q = x[:self.nq]     # Joint positions
+        dx, dy = p_ee[0] - self.x_des, p_ee[1] - self.y_des     # Distance to target
+        eps = self.conf.eps_peak
+
+        # Distance to target quadratic cost 
+        dist_cost = dx**2 + dy**2
+
+        # Peak reward (log valley centered at target)
+        peak_rew = casadi.log(casadi.exp(self.alpha_peak * -(casadi.sqrt(dx**2 + eps) - casadi.sqrt(eps) + casadi.sqrt(dy**2 + eps) - casadi.sqrt(eps))) + 1) / self.alpha_peak
+
+        # Obstacle penalties (3 ellipses)
+        ell = self.ellipses(p_ee)
+        obs_cost = casadi.sum1(casadi.log(casadi.exp(self.alpha_obs * -(ell - 1.0)) + 1) / self.alpha_obs)
+
+        ### Joint and wrist limits (soft penalties, NO ALM only: w_q = 0 with ALM)
+        joints_cost = casadi.sum1(((q - self.conf.q_center) / self.conf.q_range)**8)
+        wrist_cost = casadi.sum1(casadi.log(casadi.exp(self.alpha_obs * -(self.z_wrist(x) / self.conf.z_wrist_min - 1.0)) + 1) / self.alpha_obs)
+
+        
+        # Plane constraint (NO ALM only: w_z = 0 with ALM) 
+        plane_cost = ((p_ee[2] - self.conf.z0) / self.conf.l_z)**2
+
+        # Control cost
+        u_cost = self.bound_control_cost(u)
+
+        # --- Total cost ---
+        cost = self.scale * (self.weights[0] * dist_cost - self.weights[1] * peak_rew
+                             + self.weights[2] * obs_cost + self.weights[3] * (joints_cost + wrist_cost)
+                             + self.weights[4] * plane_cost + self.weights[5] * u_cost - self.offset)
+        return cost
+
+
+    def check_ICS_feasible(self, x):
+        """Check if ICS is feasible (EE outside all ellipses)."""
+        p_ee = self.p_ee(x)
+        ell = self.ellipses(p_ee)
+
+        feasible_flags = casadi.mmin(ell) > 1
+        return feasible_flags
+
+
+    def ineq_constraint_fun(self, x):
+        """Inequality constraints g(x) <= 0: 3 obstacles + 2 wrist + 2*nq joint limits"""
+        q = x[:self.nq]     # Joint positions
+        p_ee = self.p_ee(x)
+        wrist_z = self.z_wrist(x)
+
+        # Obstacle constraints (<= 0 outside)
+        g_obs = 1.0 - self.ellipses(p_ee) # 3 constraints
+
+        # Wrist constraints (<= 0 above)
+        g_wrist = (self.conf.z_wrist_min - wrist_z) / self.conf.l_z # 2 constraints
+
+        # Joint limits with margin (<= 0 inside)
+        g_low = (self.conf.q_min + self.conf.q_margin - q) / self.conf.q_range
+        g_up = (q - self.conf.q_max + self.conf.q_margin) / self.conf.q_range
+
+        return casadi.vertcat(g_obs, g_wrist, g_low, g_up)
+
+
+    def eq_constraint_fun(self, x):
+        """Equality constraint h(x) = 0: EE on the plane z = z0 (normalized by l_z)."""
+        p_ee = self.p_ee(x)
+        return (p_ee[2] - self.conf.z0) / self.conf.l_z
+
+
+    def ik_on_plane_fun(self, p_xy, key, n_iter=50, damping=1e-4, tol=1e-3):
+        """
+        Batched IK (JAX) on the working plane.
+        Input:  p_xy (n, 2), one (x, y) point per row; key, random key for the noise on the start postures.
+        Output: Q (n, nq), joint configurations that put the EE at (x, y, z0);
+                success (n,), True if the IK converged (error < tol) and both wrist joints are above z_wrist_min.
+        """
+        n = p_xy.shape[0]
+
+        # joint limits with margin
+        q_lo = jnp.array(self.conf.q_min + self.conf.q_margin)                           
+        q_hi = jnp.array(self.conf.q_max - self.conf.q_margin)
+        
+        p_des = jnp.concatenate([p_xy, jnp.full((n, 1), self.conf.z0)], axis=1)     # desired EE positions (n, 3)
+
+        # Start postures of the IK 
+        q1_start = jnp.arctan2(p_xy[:, 1], p_xy[:, 0])[:, None]                   # Initial q1 (n, 1) 
+        q2_q5_start = jnp.tile(jnp.array(self.conf.q_ik_nominal[1:]), (n, 1)) # Initial q2, q3, q4, q5 (n, 4)    
+        q_start = jnp.concatenate([q1_start, q2_q5_start], axis=1)                        
+        noise = self.conf.ik_noise * jax.random.normal(key, q_start.shape)                
+        q0 = jnp.clip(q_start + noise, q_lo, q_hi)                                        
+
+        def p_of_q(q):
+            """EE position from the joints (time = 0, not used by the kinematics)."""
+            return self.p_ee_jax_wrapped(jnp.append(q, 0.0))
+
+        def solve_one(q, p):
+            """Damped least squares IK of a single point, fixed number of iterations."""
+            def step(_, q):
+                e = p - p_of_q(q)                                                        # position error
+                J = jax.jacfwd(p_of_q)(q)                                                # EE Jacobian (3, nq)
+                dq = J.T @ jnp.linalg.solve(J @ J.T + damping * jnp.eye(3), e)           # damped pseudo-inverse step
+                return jnp.clip(q + dq, q_lo, q_hi)                                      # stay within the limits
+            return jax.lax.fori_loop(0, n_iter, step, q)
+
+        Q = jax.vmap(solve_one)(q0, p_des)                                               # all the IKs together
+
+        # Success: small final error and wrist above the table
+        err = jnp.linalg.norm(jax.vmap(p_of_q)(Q) - p_des, axis=1)
+        z_wrist = jax.vmap(lambda q: self.z_wrist_jax_wrapped(jnp.append(q, 0.0)))(Q)   # (n, 2)
+        success = (err < tol) & (jnp.min(z_wrist, axis=1) > self.conf.z_wrist_min)
+        return Q, success

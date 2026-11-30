@@ -53,7 +53,7 @@ def parse_args():
                         help="random and tf.random seed")
 
     parser.add_argument('--system-id',                        type=str,   default='single_integrator',
-                        choices=["single_integrator", "double_integrator", "car", "manipulator", "aliengo", "reacher"],
+                        choices=["single_integrator", "double_integrator", "car", "manipulator", "aliengo", "reacher", "ulixarm"],
                         help="System-id (single_integrator, double_integrator, car, manipulator, aliengo")
 
     parser.add_argument('--GPU-device',                       type=str,  default="1",
@@ -120,7 +120,8 @@ if __name__ == '__main__':
         'car':               ('conf_car', 'Car_CAMS'),
         'manipulator':       ('conf_manipulator', 'Manipulator_CAMS'),
         'aliengo':           ('conf_aliengo', 'AlienGo_CAMS'),
-        'reacher':           ('conf_reacher', 'Reacher_CAMS')
+        'reacher':           ('conf_reacher', 'Reacher_CAMS'),
+        'ulixarm':           ('conf_ulixarm', 'UlixArm_CAMS')
     }
     try:
         conf_module, env_TO_class = system_map[system_id]
@@ -169,9 +170,24 @@ if __name__ == '__main__':
 
     ### Create instances of the main classes ###
     env_TO = Environment_TO('running_model', conf)          # Initialize the environment
+    HAS_EQ = hasattr(env_TO, 'eq_constraint_func_wrapped')  # True if the system has equality constraints 
     TrOpU = TO_JAX(env_TO, conf)                            # Initialize Trajectory Optimization class for uniform initialization
     if BICS_factor > 0:
         TrOpB = TO_JAX(env_TO, conf)                        # Initialize Trajectory Optimization class for biased initialization (if BICS is enabled)
+
+    # In the case of the ulixarm, compute the initial joint config. for plotting the desired EE positions using IK
+    if system_id == 'ulixarm':
+        key_ik = jax.random.PRNGKey(0)
+        while True:
+            key_ik, k = jax.random.split(key_ik)
+            q_plot, success_plot = env_TO.ik_on_plane_wrapped(jnp.array(conf.init_pos_sim), k)
+
+            if bool(jnp.all(success_plot)):
+                break
+        conf.init_states_sim = [jnp.append(q, 0.0) for q in q_plot]          # state = [q, t0 = 0]
+        print('[debug] Evaluation initial states computed (IK)', flush=True)                              # NOTE NEW: debug
+
+
     TrOpPlot =  TO_JAX(env_TO, conf)                        # Initialize Trajectory Optimization class for plotting
 
     buffer = init_buffer(conf)                              # Initialize replay buffer for RL training
@@ -253,8 +269,9 @@ if __name__ == '__main__':
         actor_state: TrainStateA,
         critic_state: TrainStateC,
         observations: jnp.ndarray,
-        alm_lambda: jnp.ndarray,        # NOTE NEW: Lagrange multipliers, one per obstacle, shape (n_constraints,)
-        alm_rho: float,                 # NOTE NEW: AL penalty
+        alm_lambda: jnp.ndarray,        # Lagrange multipliers of the inequalities
+        alm_mu: jnp.ndarray,            # Lagrange multipliers of the equalities
+        alm_rho: float,                 # AL penalty
         ):
         """Update the actor network parameters."""
         
@@ -265,12 +282,8 @@ if __name__ == '__main__':
         tau = actor.apply(actor_state.params, observations) # controls predicted by the actor
         state_next = jax.vmap(env_TO.dynamics_tau_func_wrapped)(observations, tau)
         dcritic_dstate_next = jax.vmap(jax.grad(lambda s: critic.apply(critic_state.params, s).squeeze()))(state_next)[:, None, :]
-        
-        # NOTE OLD
+    
         ddyn_da = jax.vmap(jax.jacrev(env_TO.dynamics_tau_func_wrapped, argnums=1))(observations, tau)/conf.state_norm_arr[:,None]
-
-        # NOTE NEW: remove normalization of the dynamics Jacobian by state_norm_arr
-        # ddyn_da = jax.vmap(jax.jacrev(env_TO.dynamics_tau_func_wrapped, argnums=1))(observations, tau)
         
         dcritic_da = (dcritic_dstate_next @ ddyn_da).squeeze()[:, None, :]
 
@@ -279,29 +292,42 @@ if __name__ == '__main__':
             tau = actor.apply(params, observations)
             loss = (dcritic_da @ tau[:, :, None]).squeeze() + jax.vmap(env_TO.cost_tau_func_wrapped)(observations, tau).squeeze()
 
+            g_mean = jnp.zeros_like(alm_lambda)               # placeholders (used if CACTO_ALM / HAS_EQ are off)
+            h_mean = jnp.zeros_like(alm_mu)
+
             if conf.CACTO_ALM:
-                # NOTE NEW: AL terms
+                # AL terms for the inequalities
                 state_next = jax.vmap(env_TO.dynamics_tau_func_wrapped)(observations, tau)
                 g = jnp.maximum(0.0, jax.vmap(env_TO.constraint_func_wrapped)(state_next)) # violation
 
                 loss = loss + g @ alm_lambda + 0.5 * alm_rho * jnp.sum(g*g, axis=1) # ALM loss term
                 g_mean = jnp.mean(g, axis=0) # mean violation per constraint
+
+                if HAS_EQ:
+                    # AL terms for the equalities
+                    h = jax.vmap(env_TO.eq_constraint_func_wrapped)(state_next).reshape(observations.shape[0], -1)   # (batch, n_eq)
             
+                    loss = loss + h @ alm_mu + 0.5 * alm_rho * jnp.sum(h*h, axis=1)
+                    h_mean = jnp.mean(h, axis=0)              # mean (signed) violation per equality
+
             else:
                 g_mean = jnp.zeros_like(alm_lambda) # placeholder for mean violation per constraint (same shape as the multipliers)
  
-            return loss.mean(), g_mean 
+            return loss.mean(), (g_mean, h_mean) 
 
         
         # Compute loss and gradients
         (actor_loss_value, g_mean), grads = jax.value_and_grad(actor_loss, has_aux=True)(actor_state.params)
 
+        # Compute loss and gradients
+        (actor_loss_value, (g_mean, h_mean)), grads = jax.value_and_grad(actor_loss, has_aux=True)(actor_state.params)
+
         # Apply gradient update
         actor_state = actor_state.apply_gradients(grads=grads)
 
-        return actor_state, actor_loss_value, g_mean 
+        return actor_state, actor_loss_value, g_mean, h_mean
     
-    jax.jit
+
     def sample_ICS(n, key):
         """Sample uniformly initial conditions"""
         if system_id == 'reacher':
@@ -349,6 +375,43 @@ if __name__ == '__main__':
             init_rand_state_t = jax.random.uniform(subkey_other, shape=(n, conf.nb_state), minval=conf.x_init_min, maxval=conf.x_init_max)
             sin = jnp.sqrt(1-jnp.square(init_rand_state_t[:,2]))
             init_rand_state_t = init_rand_state_t.at[:,3].set(sin)
+            init_rand_t = jnp.zeros((n,))
+
+        elif system_id == 'ulixarm':
+
+            def sample_area(key, n):
+                """n EE points (x, y) uniform in r and theta inside the usable area."""
+                k_r, k_th = jax.random.split(key)
+                r = jax.random.uniform(k_r, shape=(n, 1), minval=conf.R_MIN, maxval=conf.R_MAX)
+                th = jax.random.uniform(k_th, shape=(n, 1), minval=-conf.TH_MAX, maxval=conf.TH_MAX)
+                x = r * jnp.cos(th)
+                y = r * jnp.sin(th)
+                return jnp.concatenate([x, y], axis=1)
+
+            key, k_p = jax.random.split(key)
+            p_xy = sample_area(k_p, n)
+
+            Q = jnp.zeros((n, conf.nq)) # Initialize joint configurations resulting from IK
+            success = jnp.zeros((n,), dtype=bool) # Initialize success mask
+
+            n_try = 0
+
+            # Sample until all points have a successful IK solution
+            while not bool(jnp.all(success)):
+                key, k_ik = jax.random.split(key)
+                Q_new, success_new = env_TO.ik_on_plane_wrapped(p_xy, k_ik) # Compute IK for all points in p_xy
+
+                Q = jnp.where(success[:, None], Q, Q_new) # Update Q only where success_new is True
+                success = success | success_new   # Update success mask
+
+                n_try += 1
+
+                # If the maximum number of tries is reached, resample the points in the usable area
+                if n_try % conf.ik_max_tries == 0:
+                    key, k_p = jax.random.split(key)
+                    p_xy = jnp.where(success[:, None], p_xy, sample_area(k_p, n))
+
+            init_rand_state_t = jnp.concatenate([Q, jnp.zeros((n, 1))], axis=1)            # state = [q, t0 = 0]
             init_rand_t = jnp.zeros((n,))
 
         else:
@@ -464,7 +527,7 @@ if __name__ == '__main__':
         """One update step: sample a minibatch, update critic and actor, and (if CACTO_ALM) update lambda and rho."""
 
         # NOTE NEW: carry now includes the ALM multipliers and penalty
-        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho) = carry 
+        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho) = carry 
 
         # Mask: whether this step is active
         do_update = step_idx < n_updates
@@ -472,7 +535,7 @@ if __name__ == '__main__':
         def do_update_fn(carry):
 
             # NOTE NEW: carry now includes the ALM multipliers and penalty
-            (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho) = carry
+            (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho) = carry
 
             key, subkey = jax.random.split(key)
 
@@ -483,22 +546,22 @@ if __name__ == '__main__':
             critic_state, critic_loss = update_critic( critic_state, state_b, state_next_b, rtg_b, dVdx_b, d_b)
 
             # NOTE NEW: the actor receives the current lambda and rho and returns the mean violation of the minibatch
-            actor_state, actor_loss, g_mean = update_actor(actor_state, critic_state, state_b, alm_lambda, alm_rho)
+            actor_state, actor_loss, g_mean, h_mean = update_actor(actor_state, critic_state, state_b, alm_lambda, alm_mu, alm_rho)
 
             if conf.CACTO_ALM:
-                # NOTE NEW: dual update after every minibatch (projected ascent on lambda, penalty growth on rho)
-                alm_lambda = jnp.clip(alm_lambda + conf.eta_lambda * alm_rho * g_mean, 0.0, conf.lambda_max)
-                alm_rho = jnp.where(jnp.max(g_mean) > conf.viol_tol,
-                                    jnp.minimum(conf.rho_growth * alm_rho, conf.rho_max),
-                                    alm_rho)
+                # dual update after every minibatch
+                alm_lambda = jnp.clip(alm_lambda + conf.eta_lambda * alm_rho * g_mean, 0.0, conf.lambda_max)   # inequalities: lambda >= 0
+                alm_mu = jnp.clip(alm_mu + conf.eta_lambda * alm_rho * h_mean, -conf.lambda_max, conf.lambda_max)  # equalities: free sign (clip between -lambda_max and lambda_max)
+                max_viol = jnp.maximum(jnp.max(g_mean), jnp.max(jnp.abs(h_mean)))                              # largest violation
+                alm_rho = jnp.where(max_viol > conf.viol_tol, jnp.minimum(conf.rho_growth * alm_rho, conf.rho_max), alm_rho)
 
-            return (key, actor_state, critic_state, buffer, n_updates, saved, offset,alm_lambda, alm_rho), (critic_loss, actor_loss) # NOTE NEW returnoign alm_lambda and alm_rho in the carry
+            return (key, actor_state, critic_state, buffer, n_updates, saved, offset,alm_lambda, alm_mu, alm_rho), (critic_loss, actor_loss) # NOTE NEW returnoign alm_lambda and alm_rho in the carry
 
         def skip_update_fn(carry):
             return carry, (0.0, 0.0)
 
         new_carry, losses = jax.lax.cond(do_update, do_update_fn, skip_update_fn, carry)
-        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho) = new_carry # NOTE NEW: returning alm_lambda and alm_rho in the carry
+        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho) = new_carry # NOTE NEW: returning alm_lambda and alm_rho in the carry
 
         # Store the actor params only at the save steps (global update index multiple of SAVE_INT)
         is_save = do_update & ((offset + step_idx) % SAVE_INT == 0)
@@ -521,24 +584,25 @@ if __name__ == '__main__':
         buffer,
         n_updates,
         offset,
-        alm_lambda,        # NOTE NEW
-        alm_rho,           # NOTE NEW
+        alm_lambda,        
+        alm_mu,
+        alm_rho,           
         MAX_UPDATES,
     ):
         """Run all the updates of one CACTO cycle in a single compiled scan."""
         # Buffer of the actor params to be saved (N_SLOTS copies instead of MAX_UPDATES)
         saved = jax.tree.map(lambda p: jnp.zeros((N_SLOTS,) + p.shape, p.dtype), actor_state.params)
 
-        init = (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho)
+        init = (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho)
 
         steps = jnp.arange(MAX_UPDATES)
 
         final_carry, (critic_losses, actor_losses) = jax.lax.scan(one_update_step, init, steps)
 
-        key, actor_state, critic_state, buffer, n_updates, saved, _, alm_lambda, alm_rho = final_carry # NOTE NEW: returning alm_lambda and alm_rho in the carry
+        key, actor_state, critic_state, buffer, n_updates, saved, _, alm_lambda, alm_mu, alm_rho = final_carry 
 
-        # NOTE NEW: lambda and rho returned so that they persist to the next CACTO cycle
-        return (key, actor_state, critic_state, buffer, n_updates, alm_lambda, alm_rho), (critic_losses, actor_losses), saved
+        # lambda and rho returned so that they persist to the next CACTO cycle
+        return (key, actor_state, critic_state, buffer, n_updates, alm_lambda, alm_mu, alm_rho), (critic_losses, actor_losses), saved
     
     # End new code
 
@@ -609,6 +673,7 @@ if __name__ == '__main__':
     # Initialize networks
     actor, critic, std_critic, actor_state, critic_state, std_critic_state = create_networks(conf, seed=seed)  
     save_weights(conf.NNs_path, actor_state.params, N_try, 0)
+    print(f'[debug] Networks created: {time.time()-time_start_init_all:.1f} s', flush=True)          # NOTE NEW: debug
 
     # Plot reward function
     if plot_flag:
@@ -617,16 +682,24 @@ if __name__ == '__main__':
     # Initialize step counter
     update_step_counter = 0
 
-    # NOTE NEW: Initialize Lagrange multipliers and penalty for ALM (if CACTO_ALM is enabled)
+    # Initialize Lagrange multipliers and penalty for ALM (if CACTO_ALM is enabled)
     if conf.CACTO_ALM:
         # Initialize Lagrange multipliers and penalty for ALM
         n_constraints = env_TO.constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0] 
         alm_lambda = jnp.full((n_constraints,), conf.lambda_init)
         alm_rho = jnp.array(conf.rho_init)
+
     else: 
         # Placeholder values for Lagrange multipliers and penalty (not used if CACTO_ALM is disabled)
         alm_lambda = jnp.zeros((1,))
         alm_rho = jnp.array(0.0)
+
+    # ALM case with equality constraints: initialize Lagrange multipliers for equalities
+    if conf.CACTO_ALM and HAS_EQ:
+        n_eq = jnp.atleast_1d(env_TO.eq_constraint_func_wrapped(jnp.zeros(conf.nb_state))).shape[0]
+        alm_mu = jnp.full((n_eq,), conf.mu_init)
+    else:
+        alm_mu = jnp.zeros((1,))
 
     # Initialize TO
     start = time.time()
@@ -634,8 +707,11 @@ if __name__ == '__main__':
     MAX_UPDATES = int(max(conf.UPDATE_LOOPS))
 
     # Dummy calls to force JIT compilation before the training loop
-    TrOpU.TO_System_Solve(jnp.zeros((n_TO_U, conf.nb_state)), jnp.zeros((n_TO_U, conf.NSTEPS, conf.nb_action)), jnp.ones(n_TO_U), maxiter=conf.maxiter, psd_delta=conf.psd_delta)
-    TrOpU.create_TO_ws(jnp.zeros((n_TO_U, conf.nb_state)), actor.apply, actor_state.params, init=update_step_counter)         
+    print('[debug] Compiling TO (uniform)...', flush=True)                                            # NOTE NEW: debug
+    jax.block_until_ready(TrOpU.TO_System_Solve(jnp.zeros((n_TO_U, conf.nb_state)), jnp.zeros((n_TO_U, conf.NSTEPS, conf.nb_action)), jnp.ones(n_TO_U), maxiter=conf.maxiter, psd_delta=conf.psd_delta))
+    print(f'[debug] TO compiled and run: {time.time()-start:.1f} s', flush=True)                      # NOTE NEW: debug
+    TrOpU.create_TO_ws(jnp.zeros((n_TO_U, conf.nb_state)), actor.apply, actor_state.params, init=update_step_counter)
+    print(f'[debug] Warm-start rollout compiled: {time.time()-start:.1f} s', flush=True)              # NOTE NEW: debug
     if BICS_factor > 0:
         n_TO_B = int(n_TO_U*BICS_factor/conf.quant_maxiter)
         TrOpB.TO_System_Solve(jnp.zeros((n_TO_B, conf.nb_state)), jnp.zeros((n_TO_B, conf.NSTEPS, conf.nb_action)), jnp.ones(n_TO_B), maxiter=conf.maxiter_ws, psd_delta=conf.psd_delta)
@@ -733,14 +809,14 @@ if __name__ == '__main__':
         # (key, actor_state, critic_state, buffer, _), (critic_losses, actor_losses, actor_state_params) = run_all_updates_jit(key, actor_state, critic_state, buffer, n_updates, MAX_UPDATES=MAX_UPDATES)
         
         # NOTE NEW: run_all_updates_jit takes also the offset and returns only the actor params stored at the save steps
-        # I also added the alm_lambda and alm_rho to the carry and return values
-        (key, actor_state, critic_state, buffer, _, alm_lambda, alm_rho), (critic_losses, actor_losses), saved_params = run_all_updates_jit(
-            key, actor_state, critic_state, buffer, n_updates, offset, alm_lambda, alm_rho, MAX_UPDATES=MAX_UPDATES)
+        # I also added the alm_lambda, alm_mu and alm_rho to the carry and return values
+        (key, actor_state, critic_state, buffer, _, alm_lambda, alm_mu, alm_rho), (critic_losses, actor_losses), saved_params = run_all_updates_jit(
+            key, actor_state, critic_state, buffer, n_updates, offset, alm_lambda, alm_mu, alm_rho, MAX_UPDATES=MAX_UPDATES)
         update_step_counter += n_updates
         t_ac = time.time() - t_preup
 
         if conf.CACTO_ALM:
-            print('ALM -> lambda:', alm_lambda, ' rho:', float(alm_rho))   # NOTE NEW
+            print('ALM -> lambda:', alm_lambda, ' mu:', alm_mu, ' rho:', float(alm_rho))   # NOTE NEW
 
         t_s = time.time()
         for s in range(int(n_updates)):

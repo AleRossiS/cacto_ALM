@@ -111,15 +111,23 @@ class TO_JAX:
         dyn_fn = self.env.dynamics_func_wrapped if self.conf.tau2u else self.env.dynamics_tau_func_wrapped # Inverse dynamics used for urdf based systems
 
 
-        # NOTE NEW: Check if ALM-TO is enabled in the configuration. If so, use constrained iLQR; otherwise, use unconstrained iLQR.
+        # Check if ALM-TO is enabled. If so, use constrained iLQR; otherwise, use unconstrained iLQR.
         if self.conf.CACTO_ALM:
-            # ALM-TO: constrained iLQR, obstacles as hard constraints
+            # Equality constraints only if the environment defines them (e.g. EE on the plane for the ulixarm)
+            if hasattr(self.env, 'eq_constraint_func_wrapped'):
+                eq_con = lambda x, u, t: jnp.atleast_1d(self.env.eq_constraint_func_wrapped(x))
+                ineq_con = lambda x, u, t: self.env.constraint_func_wrapped(x)
+            else:
+                eq_con = lambda x, u, t: jnp.empty(1)       # default of constrained_ilqr: no equalities
+                ineq_con = lambda x, u, t: self.env.constraint_func_wrapped(x)
+
             X, U, _, _, _, _, _, max_viol, _, _, iteration, _, dvdx, cost_arr = optimizers.constrained_ilqr(
                     functools.partial(self.cost_func_varT, params=T),
                     dyn_fn,
                     x0,
                     U_init,
-                    inequality_constraint=lambda x, u, t: self.env.constraint_func_wrapped(x),
+                    equality_constraint=eq_con,                             
+                    inequality_constraint=ineq_con,
                     maxiter_al=self.conf.maxiter_al,
                     maxiter_ilqr=maxiter,
                     constraints_threshold=self.conf.constraints_threshold,
