@@ -1,23 +1,22 @@
 import os
 import numpy as np
 import pinocchio as pin
-import pinocchio.casadi as cpin
 
 
 system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = 601 #aaa(25000 * 3) + 1                                                        # Max NNs updates
-UPDATE_LOOPS = np.full(3, 200)#aaa np.clip(np.arange(2000, 100000, 1000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
-EP_UPDATE =  20#aaa 300 #200                                                                # Number of episodes before updating critic and actor
+NUPDATES = 6001 #aaa(25000 * 3) + 1                                                        # Max NNs updates
+UPDATE_LOOPS = np.full(3, 2000)#aaa np.clip(np.arange(2000, 100000, 1000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
+EP_UPDATE =  100#aaa 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
 NSTEPS = 100                                                                   # Max episode length
 CRITIC_LEARNING_RATE = 5e-4                                                    # Learning rate for the critic network
 STD_CRITIC_LEARNING_RATE = 2*CRITIC_LEARNING_RATE                              # Learning rate for the std-critic network
 ACTOR_LEARNING_RATE = 6e-4                                                     # Learning rate for the policy network
 REPLAY_SIZE = 2**16                                                            # Size of the replay buffer
-BATCH_SIZE = 256 #aaa 2048  # NOTE: was 2048                                                              # Size of the mini-batch 
+BATCH_SIZE = 2048  # NOTE: was 2048                                                              # Size of the mini-batch 
 
 # Set _steps_TD_N ONLY if MC not used
 MC = 0
@@ -26,7 +25,6 @@ UPDATE_RATE = 0
 if not MC:
     UPDATE_RATE = 0.001                                                        # Homotopy rate to update the target critic network if TD(n) is used
     nsteps_TD_N = int(NSTEPS/4)                                                # Number of lookahed steps if TD(n) is used
-
 
 
 ### Savings parameters
@@ -41,8 +39,6 @@ if plot_flag:
     plot_rollout_interval_diff_loc = 1000 #6000                                      # plot.rollout() interval - diff_loc (# update)
 else:
     plot_rollout_interval_diff_loc = np.inf                                    # plot.rollout() interval - diff_loc (# update)
-
-
 
 
 ''' --- Cost function parameters --- '''
@@ -89,8 +85,8 @@ viol_tol = 1e-6           # Violation threshold above which rho grows
 ### Weights (rescaled from the single integrator: lengths ~50x smaller)
 w_d = 2.5e5                                    # Distance from target weight (single integrator: 100 x 50^2)
 w_peak = 5e5                                   # Target threshold weight
-w_u = 1.0                                      # Control effort weight
-w_b = 1e2                                      # Control bound weight (barrier on u/u_max, active also with ALM)
+w_u = 1e2                                      # Control effort weight
+w_b = 1e3                                      # Control bound weight (barrier on u/u_max, active also with ALM)
 w_ob = 0 if CACTO_ALM else 5e6                 # Obstacle weight
 w_q = 0 if CACTO_ALM else 5e5                  # Joint limits and wrist weight
 w_z = 0 if CACTO_ALM else 5e6                  # Plane weight
@@ -143,8 +139,6 @@ robot_model = pin.buildReducedModel(robot_full,
                                     [robot_full.getJointId(n) for n in locked_joints],
                                     q_locked)                      # reduced model: joint1..joint5
 
-cmodel = cpin.Model(robot_model)                                   # symbolic model (pinocchio.casadi), used by UlixArm_CAMS
-cdata = cmodel.createData()
 end_effector_frame_id = 'manipulator_tool0'                        # EE = wrist flange (on the j6 axis)
 
 nq = robot_model.nq                                                # 5
@@ -177,7 +171,8 @@ state_norm_arr = np.append(q_range, T_horizon / 2)      # -> q in [-1, 1], t in 
 
 ### Action parameters
 nb_action = na                                                             # Action size
-u_max = robot_model.velocityLimit.copy()                                   # [8, 8, 8, 30, 30] rad/s (system specs)
+#u_max = robot_model.velocityLimit.copy()                                   # [8, 8, 8, 30, 30] rad/s (system specs)
+u_max = np.full(nq, 2.0)
 u_min = -u_max
 stabilizing_controller = np.zeros(nb_action)                               # Naive initial guess (robot still)
 
@@ -231,5 +226,3 @@ nb_MPC_step = 1
 
 # NOTE NEW: Added for lax.map() function
 MAP_BATCH_SIZE_TO = 1                                                                                          # Batch size for lax.map() function
-
-expand_translate = 0        # 1: jaxadi expand_translate (faster TO, heavy compile); 0: default translator (lighter compile)

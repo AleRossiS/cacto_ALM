@@ -1,10 +1,8 @@
-# NOTE NEW: parameters are read from the saved configs of the CACTO-JAX runs (no hard-coded values)
+# parameters are read from the saved configs of the CACTO-JAX runs (no hard-coded values)
 import os
 import sys
 import importlib.util
-import numpy as np   # NOTE NEW
-
-RANDOM_SEED = 13
+import numpy as np  
 
 # --- Paths ---
 CACTO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))   # cacto_ALM folder
@@ -60,20 +58,21 @@ for n_try in RUNS_ALM + RUNS_NO_ALM:
     for name in ['NSTEPS', 'dt', 'x_des', 'y_des', 'obs_param', 'u_max']:
         assert np.all(np.asarray(getattr(conf, name)) == np.asarray(getattr(conf_run, name))), 'Run {} differs in {}'.format(n_try, name)
 
-# NOTE NEW: tolerance for the feasibility check = the one of the TO (constraints_threshold of AL-iLQR).
+# Tolerance for the feasibility check = the one of the TO (constraints_threshold of AL-iLQR).
 # The violation is g = 1 - ellipse_equation(x) (same quantity used by the TO), so the TO solutions accepted by the solver
 # (max violation < constraints_threshold) are feasible also here. 1e-2 means a point inside the ellipse by ~0.5% of the semi-axis (~1-3 cm).
 TOLLERANCE = CONF_ALM.constraints_threshold
 
-# NOTE NEW: tag with the two compared runs, used in the names of the saved figures
+# Tag with the two compared runs, used in the names of the saved figures
 RUN_TAG = 'ALM{}_vs_NOALM{}'.format('-'.join(map(str, RUNS_ALM)), '-'.join(map(str, RUNS_NO_ALM)))
 
 # --- Initial states (same as the ee_traj plots of the training) ---
 INITIAL_STATES = [list(p) for p in conf.init_pos_sim]
 INITIAL_STATES_HARD = [p for p in INITIAL_STATES if 1.0 < p[0] < 6.0 and abs(p[1]) < 3.0]   # inside the C
 
-# NOTE NEW: TO solver used in the evaluation (same solver and same problem for both actors)
-TO_SOLVER = 'ilqr'   # 'ipopt': reference optimum (direct method) | 'ilqr': AL-iLQR of CACTO (solver used in training)
-# NOTE NEW: fixed axis limits of the trajectory plots (same in all panels, so that they can be compared). Default: sampling domain of the initial states
+#TO solver used in the evaluation (same solver and same problem for both actors)
+TO_SOLVER = 'ipopt'   # 'ipopt': reference optimum (direct method) | 'ilqr': AL-iLQR of CACTO (solver used in training)
+
+# Fixed axis limits of the trajectory plots (same in all panels, so that they can be compared). Default: sampling domain of the initial states
 PLOT_XLIM = (conf.x_init_min[0], conf.x_init_max[0])
 PLOT_YLIM = (conf.x_init_min[1], conf.x_init_max[1])

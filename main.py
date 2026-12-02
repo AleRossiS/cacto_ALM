@@ -574,7 +574,7 @@ if __name__ == '__main__':
         )
 
         # NOTE NEW: return the updated ALM multipliers and penalty
-        return (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho), losses
+        return (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho), losses
 
     @partial(jax.jit, static_argnames=("MAX_UPDATES",))
     def run_all_updates_jit(
@@ -770,13 +770,49 @@ if __name__ == '__main__':
 
         # Create warmstart for the TO problem
         time_start = time.time()
-        _, init_TO_controls, success_init_flag = TrOp.create_TO_ws(init_rand_state, actor.apply, actor_state.params, init=min(1,update_step_counter))           
+        X_ws, init_TO_controls, success_init_flag = TrOp.create_TO_ws(init_rand_state, actor.apply, actor_state.params, init=min(1,update_step_counter))   # NOTE NEW: X_ws kept for the debug print
         print('Create init TO : ', time.time()-time_start)
 
         # Solve the TO problem
         time_start = time.time()
         TO_states, TO_controls, TO_ee_pos_arr, TO_step_cost, sf, dVdx = TrOp.TO_System_Solve(init_rand_state, init_TO_controls, NSTEPS_SH, maxiter=max_iter, psd_delta=conf.psd_delta)
         print('Solve TO ({:.1f}) : '.format(sum(sf != 0)), time.time()-time_start)
+
+        # NOTE NEW: debug - why the TO fail (cost, constraint violation, NaN) and how much the warm start violates
+        if conf.CACTO_ALM:
+            def max_violation(X):
+                """Max constraint violation of each trajectory (n,): inequalities max(0, g) and |h| of the plane."""
+                g = jax.vmap(jax.vmap(env_TO.constraint_func_wrapped))(X)                                  # (n, N+1, n_ineq)
+                viol = jnp.max(jnp.maximum(g, 0.0), axis=(1, 2))
+                if HAS_EQ:
+                    h = jax.vmap(jax.vmap(env_TO.eq_constraint_func_wrapped))(X)                           # (n, N+1)
+                    viol = jnp.maximum(viol, jnp.max(jnp.abs(h.reshape(h.shape[0], -1)), axis=1))
+                return viol
+            tot_cost = jnp.sum(TO_step_cost, axis=1)
+            viol_TO, viol_ws = max_violation(TO_states), max_violation(X_ws)
+            n_nan = int(jnp.sum(jnp.any(jnp.isnan(TO_states), axis=(1, 2))))
+            print(f'[debug] TO: cost < max_cost {int(jnp.sum(tot_cost < conf.max_cost))}/{len(sf)} | '
+                  f'viol < thr {int(jnp.sum(viol_TO < conf.constraints_threshold))}/{len(sf)} | NaN {n_nan}', flush=True)
+            print(f'[debug] TO cost: min {float(jnp.nanmin(tot_cost)):.3g} median {float(jnp.nanmedian(tot_cost)):.3g} max {float(jnp.nanmax(tot_cost)):.3g} | '
+                  f'TO viol: median {float(jnp.nanmedian(viol_TO)):.3g} max {float(jnp.nanmax(viol_TO)):.3g} | '
+                  f'warm-start viol: median {float(jnp.nanmedian(viol_ws)):.3g} max {float(jnp.nanmax(viol_ws)):.3g}', flush=True)
+
+            # NOTE NEW: debug ulixarm - joint velocities of the successful TO and violation per constraint group of the failed TO
+            if system_id == 'ulixarm':
+                ok = jnp.asarray(sf != 0)
+                if ok.any():
+                    u_abs = jnp.abs(jnp.asarray(TO_controls)[ok])                                              # (n_ok, N, nu)
+                    print(f'[debug] |u| successful TO [rad/s] -> max: {jnp.round(u_abs.max(axis=(0, 1)), 2)} | '
+                          f'95th perc: {jnp.round(jnp.percentile(u_abs, 95, axis=(0, 1)), 2)} | u_max: {conf.u_max}', flush=True)
+                if (~ok).any():
+                    g = jnp.maximum(jnp.asarray(jax.vmap(jax.vmap(env_TO.constraint_func_wrapped))(TO_states))[~ok], 0.0)   # (n_fail, N+1, 15)
+                    h = jnp.abs(jnp.asarray(jax.vmap(jax.vmap(env_TO.eq_constraint_func_wrapped))(TO_states))[~ok])       # (n_fail, N+1)
+                    groups = {'obstacles': g[:, :, 0:3], 'wrist': g[:, :, 3:5], 'joints': g[:, :, 5:], 'plane': h[:, :, None]}
+                    msg = []
+                    for name, v in groups.items():
+                        v_max = v.max(axis=(1, 2))                                                          # (n_fail,) max violation of the group
+                        msg.append(f'{name}: {int(jnp.sum(v_max > conf.constraints_threshold))} over thr, median {jnp.median(v_max):.3g}')
+                    print(f'[debug] failed TO ({int((~ok).sum())}) violation per group -> ' + ' | '.join(msg), flush=True)
 
         # Postprocess TO data
         time_start = time.time()
