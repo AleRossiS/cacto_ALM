@@ -803,8 +803,9 @@ if __name__ == '__main__':
             print(f'  [TO] solved {int(jnp.sum(sf != 0))}/{n_TO}  (cost < max_cost: {int(jnp.sum(tot_cost < conf.max_cost))} | '
                   f'viol < {thr:g}: {int(jnp.sum(viol_TO < thr))} | NaN: {n_nan})', flush=True)
             print(f'       cost                   {stats(tot_cost)}', flush=True)
-            print(f'       max viol, TO           {stats(viol_TO)}', flush=True)
-            print(f'       max viol, warm start   {stats(viol_ws)}', flush=True)
+            unit = ' [mm]' if system_id == 'ulixarm' else ''                                               # NOTE NEW: ulixarm constraints are in mm
+            print(f'       max viol{unit:5}, TO      {stats(viol_TO)}', flush=True)
+            print(f'       max viol{unit:5}, warm st.{stats(viol_ws)}', flush=True)
 
             # NOTE NEW: debug ulixarm - joint velocities of the successful TO and violation per constraint group (failed TO and warm start)
             if system_id == 'ulixarm':
@@ -830,7 +831,7 @@ if __name__ == '__main__':
                 if (~ok).any():
                     gv_TO, gv_ws = group_violation(TO_states), group_violation(X_ws)
                     names = list(gv_TO.keys())
-                    print(f'  [violation per group]  cell = n. trajectories over {thr:g} / median of the max violation', flush=True)
+                    print(f'  [violation per group]  cell = n. trajectories over {thr:g} mm / median of the max violation [mm]', flush=True)
                     print(f'       {"":24}' + ''.join(f'{n:>18}' for n in names), flush=True)
                     for label, gv, sel in [(f'failed TO ({int((~ok).sum())})', gv_TO, ~ok),
                                            (f'warm start, failed TO', gv_ws, ~ok),
@@ -885,20 +886,20 @@ if __name__ == '__main__':
 
             # NOTE NEW: debug ulixarm - which constraint is active where the targets are huge (AL penalty term (mu + rho*g)*grad(g) in the co-state)
             if conf.CACTO_ALM and system_id == 'ulixarm':
-                big_thr, act_thr = 1e3, -1e-2
+                big_thr, act_thr = 1e3, -2.0                                                                  # act_thr [mm]: group active within 2 mm of the border
                 big = jnp.max(dV_abs, axis=1) > big_thr                                                       # huge target (n_transitions,)
                 g_tr = jax.vmap(env_TO.constraint_func_wrapped)(data[0])                                      # inequalities at the stored states (n, 15)
-                h_tr = jnp.abs(jax.vmap(env_TO.eq_constraint_func_wrapped)(data[0])).reshape(-1)              # |plane residual| (n,) [m] (l_z = 1)
+                h_tr = jnp.abs(jax.vmap(env_TO.eq_constraint_func_wrapped)(data[0])).reshape(-1)              # |plane residual| (n,) [mm]
                 act = {'obstacles': jnp.any(g_tr[:, 0:3] > act_thr, axis=1), 'wrist': jnp.any(g_tr[:, 3:5] > act_thr, axis=1),
                        'joints': jnp.any(g_tr[:, 5:] > act_thr, axis=1)}                                      # group active or almost active
                 act['no ineq.'] = ~(act['obstacles'] | act['wrist'] | act['joints'])                          # only the plane can give the huge term
                 print(f'  [huge dV/dx targets]  |dV/dq| > {big_thr:g}: {int(big.sum())}/{big.shape[0]} transitions   '
-                      f'cell = % of transitions with the group active (g > {act_thr:g})', flush=True)
+                      f'cell = % of transitions with the group active (g > {act_thr:g} mm)', flush=True)
                 print(f'       {"":20}' + ''.join(f'{n:>11}' for n in act) + f'{"median |h| [mm]":>17}', flush=True)
                 for label, sel in [('huge targets', big), ('other targets', ~big)]:
                     if sel.any():
                         cells = ''.join(f'{100*float(jnp.mean(a[sel])):>10.0f}%' for a in act.values())
-                        print(f'       {label:20}' + cells + f'{1e3*float(jnp.median(h_tr[sel])):>17.3g}', flush=True)
+                        print(f'       {label:20}' + cells + f'{float(jnp.median(h_tr[sel])):>17.3g}', flush=True)
 
         # Update actor-critic networks
         remaining = conf.NUPDATES - update_step_counter

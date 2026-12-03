@@ -68,14 +68,14 @@ CACTO_ALM = 1               # 1: constraints as hard constraints in the TO (AL-i
 
 # Constrained TO parameters
 maxiter_al = 9                   # Max outer iterations of the Augmented Lagrangian (AL) loop (was 5: plane violation of a few cm left with the actor warm start)
-penalty_init = 100.0             # Initial value of the AL penalty rho
+penalty_init = 10.0             # Initial value of the AL penalty rho
 penalty_update_rate = 3.0       # Growth factor of rho at each AL iteration
-constraints_threshold = 1e-2     # Tolerance on max constraint violation (AL stopping criterion)
+constraints_threshold = 2       # [mm] max violation of every constraint
 
 # Actor: AL terms on the one-step predicted next state x+ = f(x, mu(x)), updated after every minibatch
-lambda_init = 20.0        # Initial Lagrange multipliers of the inequalities (3 obstacles + 2 wrist + 10 joint limits)
+lambda_init = 10.0        # Initial Lagrange multipliers of the inequalities (3 obstacles + 2 wrist + 10 joint limits)
 mu_init = 0.0             # Initial Lagrange multiplier of the equality (plane), free sign
-rho_init = 10.0           # Initial penalty
+rho_init = 1.0           # Initial penalty
 eta_lambda = 0.8          # Dual step size per update: lambda <- clip(lambda + eta_lambda * rho * mean_batch(g), 0, lambda_max)
 rho_growth = 1.00005       # Penalty growth per update: rho <- min(rho_growth * rho, rho_max)
 lambda_max = 1e5          # Upper bound of the multipliers
@@ -108,6 +108,9 @@ max_cost = 1e3                   # Max TO cost
 maxiter_ws = 50                  # Max TO iterations - CACTO warm-start
 quant_maxiter = 1
 psd_delta = 1e-4                 # PSD matrix regularization factor
+
+# Constraints parameters
+l_c = 1.0                    # [m/rad] joint limits: 1 rad of violation counts as l_c metres 
 
 
 ''' --- Path parameters --- '''
@@ -180,7 +183,6 @@ stabilizing_controller = np.zeros(nb_action)                               # Nai
 ''' --- Task parameters --- '''
 ### Working plane (equality constraint: EE on z = z0)
 z0 = 0.04                        # Plane height [m]
-l_z = 1.0                        # Normalization of plane and wrist constraints [m] (tolerance 1 cm)
 
 ### Table safety (inequality constraint: wrist above z_wrist_min)
 wrist_joints = ["joint4", "joint5"]   # Wrist joints

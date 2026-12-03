@@ -1134,7 +1134,7 @@ class UlixArm_CAMS:
         # Joint and wrist limits, plane constraint (NO ALM only: w_q = 0 and w_z = 0 with ALM)
         joints_cost = jnp.sum(((q - self.conf.q_center) / self.conf.q_range)**8)
         wrist_cost = jnp.sum(jax.nn.softplus(-self.alpha_obs * (z_wrist / self.conf.z_wrist_min - 1.0)) / self.alpha_obs)
-        plane_cost = ((p_ee[2] - self.conf.z0) / self.conf.l_z)**2
+        plane_cost = (p_ee[2] - self.conf.z0)**2
 
         # Control cost: effort + barrier on the velocity limits
         u_cost = jnp.sum(u**2 + self.conf.w_b * (u / self.conf.u_max)**8)
@@ -1155,17 +1155,29 @@ class UlixArm_CAMS:
         """Inequalities g(x) <= 0: 3 obstacles + 2 wrist + 2*nq joint limits (15,)."""
         q = jnp.ravel(x)[:self.nq]
         p_ee, z_wrist = self.fk(x)
-        g_obs = 1.0 - self.ellipses_jax(p_ee)                                        # obstacles (<= 0 outside)
-        g_wrist = (self.conf.z_wrist_min - z_wrist) / self.conf.l_z                   # wrist (<= 0 above)
-        g_low = (self.conf.q_min + self.conf.q_margin - q) / self.conf.q_range        # joint limits with margin (<= 0 inside)
-        g_up = (q - self.conf.q_max + self.conf.q_margin) / self.conf.q_range
-        return jnp.concatenate([g_obs, g_wrist, g_low, g_up])
+
+        # Obstacles: [m], delta = (1 - E) / ||grad E|| (> 0 inside, < 0 outside)
+        E = self.ellipses_jax(p_ee)                                        
+        dE_dx = 2 * (p_ee[0] - self.XC_j) / (self.A_j / 2)**2
+        dE_dy = 2 * (p_ee[1] - self.YC_j) / (self.B_j / 2)**2
+        grad_E = jnp.sqrt(dE_dx**2 + dE_dy**2 + 1.0)            # +1 [1/m^2]: avoids /0
+        g_obs = (1.0 - E) / grad_E                                 
+
+        # Wrist [m] (<= 0 above)
+        g_wrist = (self.conf.z_wrist_min - z_wrist)       
+
+        # Joint limits [m] (rad are converted in m by an empirical rule)   
+        g_low = self.conf.l_c * (self.conf.q_min + self.conf.q_margin - q)         
+        g_up = self.conf.l_c * (q - self.conf.q_max + self.conf.q_margin)
+        
+        # Return all the inequalities convrted in [mm]
+        return 1e3 * jnp.concatenate([g_obs, g_wrist, g_low, g_up])
 
 
     def eq_constraint_jax(self, x):
         """Equality h(x) = 0: EE on the plane (normalized by l_z)."""
-        p_ee, _ = self.fk(x)
-        return (p_ee[2] - self.conf.z0) / self.conf.l_z
+        p_ee, _ = self.fk(x)    # [m]
+        return 1e3 * (p_ee[2] - self.conf.z0)    # [mm]
 
 
     # Pinocchio-based IK on the working plane (JAX)
