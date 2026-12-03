@@ -519,9 +519,14 @@ class PLOT():
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
 
         # Left: critic value
-        cf = ax1.contourf(X, Y, V_grid, levels=50, cmap=cm.coolwarm)
+        # Color scale clipped to the 2nd-98th percentile: a few outlier points would otherwise flatten the rest of the map.
+        # Values outside the range get the extreme colors (extend='both'); the true min/max are written in the title.
+        V_ok = V[ok]
+        v_lo, v_hi = np.percentile(V_ok, [2, 98])
+        v_hi = max(v_hi, v_lo + 1e-6)
+        cf = ax1.contourf(X, Y, np.clip(V_grid, v_lo, v_hi), levels=np.linspace(v_lo, v_hi, 51), cmap=cm.coolwarm, extend='both')
         fig.colorbar(cf, ax=ax1, fraction=0.046, pad=0.04)
-        ax1.set_title('Critic V (t = 0)')
+        ax1.set_title(f'Critic V (t = 0)   [min {V_ok.min():.3g}, max {V_ok.max():.3g}]')
 
         # Right: actor EE velocity, arrows on the plane, color = z velocity (symmetric scale)
         P, Pd = np.array(p_xy)[ok], p_dot[ok]
