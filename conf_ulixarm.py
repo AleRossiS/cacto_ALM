@@ -7,9 +7,9 @@ system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = 6001 #aaa(25000 * 3) + 1                                                        # Max NNs updates
-UPDATE_LOOPS = np.full(3, 2000)#aaa np.clip(np.arange(2000, 100000, 1000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
-EP_UPDATE =  100#aaa 300 #200                                                                # Number of episodes before updating critic and actor
+NUPDATES = (25000 * 3) + 1                                                        # Max NNs updates
+UPDATE_LOOPS = np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
+EP_UPDATE = 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
 NSTEPS = 100                                                                   # Max episode length
 CRITIC_LEARNING_RATE = 5e-4                                                    # Learning rate for the critic network
@@ -67,9 +67,9 @@ TARGET_STATE = np.array([x_des, y_des])
 CACTO_ALM = 1               # 1: constraints as hard constraints in the TO (AL-iLQR); 0: soft penalties in the cost (original CACTO)
 
 # Constrained TO parameters
-maxiter_al = 5                   # Max outer iterations of the Augmented Lagrangian (AL) loop
+maxiter_al = 9                   # Max outer iterations of the Augmented Lagrangian (AL) loop (was 5: plane violation of a few cm left with the actor warm start)
 penalty_init = 100.0             # Initial value of the AL penalty rho
-penalty_update_rate = 10.0       # Growth factor of rho at each AL iteration
+penalty_update_rate = 3.0       # Growth factor of rho at each AL iteration
 constraints_threshold = 1e-2     # Tolerance on max constraint violation (AL stopping criterion)
 
 # Actor: AL terms on the one-step predicted next state x+ = f(x, mu(x)), updated after every minibatch
@@ -77,9 +77,9 @@ lambda_init = 20.0        # Initial Lagrange multipliers of the inequalities (3 
 mu_init = 0.0             # Initial Lagrange multiplier of the equality (plane), free sign
 rho_init = 10.0           # Initial penalty
 eta_lambda = 0.8          # Dual step size per update: lambda <- clip(lambda + eta_lambda * rho * mean_batch(g), 0, lambda_max)
-rho_growth = 1.0002       # Penalty growth per update: rho <- min(rho_growth * rho, rho_max)
+rho_growth = 1.00005       # Penalty growth per update: rho <- min(rho_growth * rho, rho_max)
 lambda_max = 1e5          # Upper bound of the multipliers
-rho_max = 1e4             # Upper bound of the penalty
+rho_max = 1e3            # Upper bound of the penalty
 viol_tol = 1e-6           # Violation threshold above which rho grows
 
 ### Weights (rescaled from the single integrator: lengths ~50x smaller)
@@ -211,7 +211,7 @@ supervise_learn_flag = 0                                                        
 
 
 ### NNs parameters
-features_critic = [64, 64, 128, 128, 1]                                                                     # Features critic and std-critic networks
+features_critic = [128, 128, 256, 256, 1] #features_critic = [64, 64, 128, 128, 1]                                                                     # Features critic and std-critic networks
 features_actor = [256, 256, 256, nb_action] # NOTE: was [256, 256, nb_action]                     # Features actor network
 
 NORMALIZE_INPUTS = 1                                                                                        # Flag to normalize inputs (state)
@@ -225,4 +225,4 @@ tau2u = 0   #first-order model: TO and actor use the same control (u = dq)
 nb_MPC_step = 1
 
 # NOTE NEW: Added for lax.map() function
-MAP_BATCH_SIZE_TO = 1                                                                                          # Batch size for lax.map() function
+MAP_BATCH_SIZE_TO = 1                                                                                            # Batch size for lax.map() function

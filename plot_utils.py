@@ -45,6 +45,8 @@ class PLOT():
         self.dyn = env_TO.dynamics_tau_func_wrapped
         self.TrOp = TrOp
 
+        self.ik = getattr(env_TO, 'ik_on_plane_wrapped', None)   # IK on the working plane (only ulixarm)
+
     def plot_obstaces(self, x=None, a=1):
         if self.conf.system_id == 'reacher':
             obs_list = []
@@ -473,3 +475,83 @@ class PLOT():
             ax.set_aspect('equal', 'box')
             plt.savefig('{}/N_try_{}/{}_{}'.format(self.conf.Fig_path,self.N_try,name,int(n_update)))
             plt.close()
+
+    
+    def plot_critic_actor_ulixarm(self, critic_model, critic_params, actor_model, actor_params, n_update, n_grid=41, name='V_actor'):
+        """
+        UlixArm: critic value and actor motion on the working plane.
+        Left:  V(x) of the critic on a grid of EE positions (x, y) covering the whole figure.
+        Right: EE velocity produced by the actor, J(q) pi(x): arrows = velocity on the plane, color = velocity out of the plane (z).
+        Every grid point is mapped to ONE joint configuration with the IK (same method of the sampling), state = [q, t = 0].
+        """
+        conf = self.conf
+
+        # 1. Grid on the whole figure rectangle 
+        xs = np.linspace(conf.fig_ax_lim[0][0], conf.fig_ax_lim[0][1], n_grid)
+        ys = np.linspace(conf.fig_ax_lim[1][0], conf.fig_ax_lim[1][1], n_grid)
+        X, Y = np.meshgrid(xs, ys)                                                      # (n_grid, n_grid)
+        p_xy = jnp.array(np.stack([X.ravel(), Y.ravel()], axis=1))                      # (n_pts, 2)
+
+        # 2. IK: one joint configuration per point (fixed key -> same configurations at every plot)
+        #    failed points retried with new noise on the start posture, as in the sampling 
+        key = jax.random.PRNGKey(0)
+        Q, ok = self.ik(p_xy, key)
+        for _ in range(conf.ik_max_tries):
+            if bool(jnp.all(ok)):
+                break
+            key, subkey = jax.random.split(key)
+            Q_new, ok_new = self.ik(p_xy, subkey)
+            Q = jnp.where(ok[:, None], Q, Q_new)                                        # keep the points already solved
+            ok = ok | ok_new
+        S = jnp.concatenate([Q, jnp.zeros((Q.shape[0], 1))], axis=1)                    # states [q, t = 0]  (n_pts, nb_state)
+
+        # 3. Critic value and actor EE velocity (one batched call each)
+        V = np.array(critic_model(critic_params, S)).reshape(-1)                        # (n_pts,)
+        U = actor_model(actor_params, S)                                                # joint velocities (n_pts, nq)
+        J = jax.vmap(jax.jacfwd(self.p_ee))(S)[:, :, :conf.nq]                          # EE Jacobian w.r.t. q (n_pts, 3, nq)
+        p_dot = np.array(jnp.einsum('nij,nj->ni', J, U))                                # EE velocity (n_pts, 3)
+        ok = np.array(ok)
+
+        # Back to the grid (NaN = IK failed, e.g. point out of reach or wrist below z_wrist_min -> white)
+        V_grid = np.where(ok, V, np.nan).reshape(X.shape)
+
+        # 4. Figure
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
+
+        # Left: critic value
+        cf = ax1.contourf(X, Y, V_grid, levels=50, cmap=cm.coolwarm)
+        fig.colorbar(cf, ax=ax1, fraction=0.046, pad=0.04)
+        ax1.set_title('Critic V (t = 0)')
+
+        # Right: actor EE velocity, arrows on the plane, color = z velocity (symmetric scale)
+        P, Pd = np.array(p_xy)[ok], p_dot[ok]
+        vz_max = max(float(np.max(np.abs(Pd[:, 2]))), 1e-6)
+        qv = ax2.quiver(P[:, 0], P[:, 1], Pd[:, 0], Pd[:, 1], Pd[:, 2], cmap=cm.coolwarm,
+                        norm=colors.Normalize(-vz_max, vz_max), angles='xy', pivot='tail', width=0.003)
+        fig.colorbar(qv, ax=ax2, fraction=0.046, pad=0.04, label='EE z velocity [m/s]')
+        ax2.set_title('Actor: EE velocity')
+
+        # Border of the sampling area of the initial states (dashed): arcs R_MIN, R_MAX and the two radial lines at +-TH_MAX
+        th_b = np.linspace(-conf.TH_MAX, conf.TH_MAX, 100)
+        r_b = np.array([conf.R_MIN, conf.R_MAX])
+        border = [(r * np.cos(th_b), r * np.sin(th_b)) for r in r_b] + \
+                 [(r_b * np.cos(s * conf.TH_MAX), r_b * np.sin(s * conf.TH_MAX)) for s in (-1, 1)]
+
+        # Common elements: obstacles, target, evaluation initial positions, sampling area, limits
+        for ax in (ax1, ax2):
+            for obs in self.plot_obstaces(a=0.5):
+                ax.add_patch(obs)
+            for bx, by in border:
+                ax.plot(bx, by, 'k--', linewidth=1)
+            ax.plot(conf.TARGET_STATE[0], conf.TARGET_STATE[1], 'k*', markersize=15)
+            ax.scatter(np.array(conf.init_pos_sim)[:, 0], np.array(conf.init_pos_sim)[:, 1], color='k', s=20)
+            ax.set_xlim(self.xlim)
+            ax.set_ylim(self.ylim)
+            ax.set_aspect('equal', 'box')
+            ax.set_xlabel('X [m]')
+            ax.grid(True)
+        ax1.set_ylabel('Y [m]')
+        fig.suptitle(f'N_try {self.N_try} - update {int(n_update)} - IK failed: {int(np.sum(~ok))}/{len(ok)}', fontsize=16)
+
+        plt.savefig('{}/N_try_{}/{}_{}'.format(conf.Fig_path, self.N_try, name, int(n_update)))
+        plt.close(fig)
