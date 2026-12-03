@@ -931,6 +931,24 @@ if __name__ == '__main__':
             print(f'         gradient term       {line(c_l[:, 2])}', flush=True)
             print(f'       actor                 {line(a_l)}', flush=True)
 
+            # NOTE NEW: debug - V labels of the critic on the whole buffer, after this cycle's updates
+            # label = partial cost-to-go (TD(N)) + (1 - done) * V_target(x_next), as in update_critic
+            ns_b, n_buf = conf.nb_state, int(buffer.size)
+            s_buf = buffer.storage[:n_buf]
+            rtg_buf, done_buf = s_buf[:, ns_b], s_buf[:, 3*ns_b+1]
+            boot_buf = (1 - done_buf) * critic.apply(critic_state.target_params, s_buf[:, ns_b+1:2*ns_b+1]).reshape(-1)
+            lab_buf = rtg_buf + boot_buf
+            err_buf = (critic.apply(critic_state.params, s_buf[:, :ns_b]).reshape(-1) - lab_buf)**2           # value error per transition
+            fmt_l = lambda v: f'median {float(jnp.median(v)):8.3g} | 99th perc {float(jnp.percentile(v, 99)):8.3g} | max {float(jnp.max(v)):8.3g}'
+            print(f'  [V labels]  {n_buf} transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))', flush=True)
+            print(f'       label               {fmt_l(lab_buf)}', flush=True)
+            print(f'       cost-to-go part     {fmt_l(rtg_buf)}', flush=True)
+            print(f'       bootstrap part      {fmt_l(boot_buf)}   (done: {100*float(jnp.mean(done_buf)):.0f}%)', flush=True)
+            for thr in (50, 100, 500):
+                big_l = lab_buf > thr
+                print(f'       label > {thr:<4}        {int(big_l.sum()):6d} transitions | share of the value error: '
+                      f'{100*float(jnp.sum(jnp.where(big_l, err_buf, 0)) / jnp.maximum(jnp.sum(err_buf), 1e-12)):5.1f}%', flush=True)
+
         if conf.CACTO_ALM:
             # NOTE NEW: multipliers and penalty of the actor AL terms
             fmt = lambda v: ' '.join(f'{float(a):7.2f}' for a in jnp.ravel(v))

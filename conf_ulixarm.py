@@ -86,7 +86,7 @@ viol_tol = 1e-6           # Violation threshold above which rho grows
 w_d = 2.5e5                                    # Distance from target weight (single integrator: 100 x 50^2)
 w_peak = 5e5                                   # Target threshold weight
 w_u = 1e2                                      # Control effort weight
-w_b = 1e3                                      # Control bound weight (barrier on u/u_max, active also with ALM)
+w_b = 1e4                                      # Control bound weight (barrier on u/u_max, active also with ALM)
 w_ob = 0 if CACTO_ALM else 5e6                 # Obstacle weight
 w_q = 0 if CACTO_ALM else 5e5                  # Joint limits and wrist weight
 w_z = 0 if CACTO_ALM else 5e6                  # Plane weight
@@ -225,4 +225,4 @@ tau2u = 0   #first-order model: TO and actor use the same control (u = dq)
 nb_MPC_step = 1
 
 # NOTE NEW: Added for lax.map() function
-MAP_BATCH_SIZE_TO = 1                                                                                            # Batch size for lax.map() function
+MAP_BATCH_SIZE_TO = 300                                                                                            # Batch size for lax.map() function
