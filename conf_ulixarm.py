@@ -7,7 +7,7 @@ system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = (25000 * 3) + 1                                                        # Max NNs updates
+NUPDATES = (25000 * 6) + 1                                                        # Max NNs updates
 UPDATE_LOOPS = np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
 EP_UPDATE = 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
@@ -66,21 +66,21 @@ TARGET_STATE = np.array([x_des, y_des])
 ''' --- Constrained TO and Actor parameters --- '''
 CACTO_ALM = 1               # 1: constraints as hard constraints in the TO (AL-iLQR); 0: soft penalties in the cost (original CACTO)
 
-# Constrained TO parameters
-maxiter_al = 9                   # Max outer iterations of the Augmented Lagrangian (AL) loop (was 5: plane violation of a few cm left with the actor warm start)
-penalty_init = 10.0             # Initial value of the AL penalty rho
-penalty_update_rate = 3.0       # Growth factor of rho at each AL iteration
-constraints_threshold = 2       # [mm] max violation of every constraint
+# Constrained TO parameters (constraints in mm)
+maxiter_al = 9                   # Max outer iterations of the Augmented Lagrangian (AL) loop
+penalty_init = 1e-3               # [1/mm^2] Initial AL penalty rho of the TO 
+penalty_update_rate = 3.0        # Growth factor of rho at each AL iteration
+constraints_threshold = 2        # [mm] max violation of every constraint 
 
-# Actor: AL terms on the one-step predicted next state x+ = f(x, mu(x)), updated after every minibatch
-lambda_init = 10.0        # Initial Lagrange multipliers of the inequalities (3 obstacles + 2 wrist + 10 joint limits)
-mu_init = 0.0             # Initial Lagrange multiplier of the equality (plane), free sign
-rho_init = 1.0           # Initial penalty
-eta_lambda = 0.8          # Dual step size per update: lambda <- clip(lambda + eta_lambda * rho * mean_batch(g), 0, lambda_max)
-rho_growth = 1.00005       # Penalty growth per update: rho <- min(rho_growth * rho, rho_max)
-lambda_max = 1e5          # Upper bound of the multipliers
-rho_max = 1e3            # Upper bound of the penalty
-viol_tol = 1e-6           # Violation threshold above which rho grows
+# Actor AL terms 
+lambda_init = 0.8         # [1/mm] Initial Lagrange multipliers of the inequalities 
+mu_init = 0.0             # [1/mm] Initial Lagrange multiplier of the equality (plane), free sign
+rho_init = 0.016          # [1/mm^2] Initial penalty 
+eta_lambda = 0.0          # Dual step size per update
+rho_growth = 1.00005          # Penalty growth per update
+lambda_max = 1e5          # [1/mm] Upper bound of the multipliers
+rho_max = 1e3             # [1/mm^2] Upper bound of the penalty
+viol_tol = 0.5            # [mm] Violation (minibatch mean) above which rho grows 
 
 ### Weights (rescaled from the single integrator: lengths ~50x smaller)
 w_d = 2.5e5                                    # Distance from target weight (single integrator: 100 x 50^2)

@@ -1,0 +1,411 @@
+Command: python3 main.py --system-id ulixarm --GPU-device 1 --plot-flag 1 --w-S=1e-2 --test-n 101 --seed 0
+Arguments: {'test_n': 101, 'seed': 0, 'system_id': 'ulixarm', 'GPU_device': '1', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0, 'unif_f': 0}
+Seed used: 0
+[init] Evaluation initial states ready (IK on the plane)
+[init] Networks created (1.9 s from start)
+ICS plot saved 7
+[init] Compiling the TO (uniform sampling)...
+[init] TO compiled and run once: 4.1 s
+[init] Warm-start rollout compiled: 0.1 s
+Elapsed time TO init:  4.187581300735474
+#### EPISODE 0 ####
+ICS plot saved 7
+Create init TO :  0.00074005126953125
+Solve TO (294.0) :  14.193196058273315
+  [TO] solved 294/300  (cost < max_cost: 300 | viol < 2: 294 | NaN: 0)
+       cost                   median 2.73      max 290
+       max viol [mm], TO      median 0.377     max 21.4
+       max viol [mm], warm st.median 1.49e-05  max 0.382
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  1.08   1.03   1.03   0.88   0.85
+       95th percentile                      0.80   0.70   0.79   0.56   0.60
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (6)                     5 / 3.72             0 / 0             0 / 0         2 / 0.641
+       warm start, failed TO                0 / 0             0 / 0             0 / 0      0 / 1.49e-05
+       warm start, all (300)                0 / 0             0 / 0             0 / 0      0 / 1.49e-05
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 3.75 | 95th perc 2.25
+       TO with a segment inside (ellipse value < 0.9)  : 0/294 (segments: 0)
+       TO with a segment deep inside (< 0.5)           : 0/294 (segments: 0)
+Postprocess TO :  0.08680558204650879
+Store data     :  0.33930158615112305
+  [dV/dx targets]  29400 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          1.91e-06  8.19e-05  4.58e-05   1.7e-05  5.43e-06
+       99th perc |dV/dq|                           7.24      3.74      4.03      0.84      1.24
+       max |dV/dq|                                 40.1      8.77      13.3      2.77      6.72
+  [huge dV/dx targets]  |dV/dq| > 1000: 0/29400 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       other targets               31%        22%         0%        48%         0.000156
+  [losses]  1000 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total             0.07024 ->    0.04816   (0.05227)
+         value term (no w_S)     0.6713 ->      0.677   (0.6924)
+         gradient term          0.06352 ->    0.04139   (0.04535)
+       actor                    0.05705 ->     0.0286   (0.02682)
+  [V labels]  29400 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median     1.04 | 99th perc     5.29 | max     10.2
+       cost-to-go part     median   -0.208 | 99th perc      3.9 | max      8.7
+       bootstrap part      median     1.38 | 99th perc     1.54 | max     1.84   (done: 25%)
+       label > 50               0 transitions | share of the value error:   0.0%
+       label > 100              0 transitions | share of the value error:   0.0%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+0  :  23.32497000694275
+Saving time    :  0.01913285255432129
+0 TO problem solved: 294 ActorCritic time: 20.032299  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 7
+#### EPISODE 1 ####
+Create init TO :  2.137547016143799
+Solve TO (285.0) :  23.82036566734314
+  [TO] solved 285/300  (cost < max_cost: 299 | viol < 2: 285 | NaN: 0)
+       cost                   median 2.82      max 1.21e+03
+       max viol [mm], TO      median 0.424     max 1.02e+03
+       max viol [mm], warm st.median 89.7      max 4.11e+03
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  1.08   1.06   1.01   0.88   0.83
+       95th percentile                      0.79   0.73   0.84   0.64   0.61
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (15)                   15 / 3.72             1 / 0             1 / 0         2 / 0.655
+       warm start, failed TO                2 / 0             4 / 0     13 / 1.56e+03         15 / 79.4
+       warm start, all (300)               11 / 0            69 / 0    128 / 4.84e-05        300 / 63.1
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 3.76 | 95th perc 2.31
+       TO with a segment inside (ellipse value < 0.9)  : 0/285 (segments: 0)
+       TO with a segment deep inside (< 0.5)           : 0/285 (segments: 0)
+Postprocess TO :  0.0008602142333984375
+Store data     :  0.2538301944732666
+  [dV/dx targets]  28500 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          1.76e-06  0.000104  5.17e-05  2.06e-05  7.07e-06
+       99th perc |dV/dq|                           5.74      4.96      3.89      1.21      1.09
+       max |dV/dq|                                 11.9       9.3      7.04      2.66         2
+  [huge dV/dx targets]  |dV/dq| > 1000: 0/28500 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       other targets               28%        24%         0%        48%         0.000168
+  [losses]  4000 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total             0.04839 ->    0.03674   (0.03545)
+         value term (no w_S)     0.7958 ->     0.6344   (0.7291)
+         gradient term          0.04043 ->     0.0304   (0.02816)
+       actor                    0.02926 ->    0.02501   (0.02514)
+  [V labels]  57900 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median    -1.69 | 99th perc     2.49 | max     6.36
+       cost-to-go part     median   -0.222 | 99th perc     4.57 | max      8.7
+       bootstrap part      median    -2.62 | 99th perc       -0 | max       -0   (done: 25%)
+       label > 50               0 transitions | share of the value error:   0.0%
+       label > 100              0 transitions | share of the value error:   0.0%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+Saving time    :  0.0004482269287109375
+1 TO problem solved: 285 ActorCritic time: 4.449419  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 4
+#### EPISODE 2 ####
+Create init TO :  0.00033736228942871094
+Solve TO (256.0) :  24.228443384170532
+  [TO] solved 256/300  (cost < max_cost: 299 | viol < 2: 256 | NaN: 0)
+       cost                   median 2.34      max 1.16e+03
+       max viol [mm], TO      median 0.413     max 422
+       max viol [mm], warm st.median 19.5      max 2.65e+03
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  2.53   1.53   2.26   2.07   1.98
+       95th percentile                      0.81   0.69   0.86   0.61   0.62
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (44)                   40 / 3.72             4 / 0             0 / 0         6 / 0.641
+       warm start, failed TO                7 / 0         36 / 19.1     37 / 1.12e+03         44 / 56.4
+       warm start, all (300)               25 / 0            75 / 0            56 / 0        300 / 18.4
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 7.90 | 95th perc 2.35
+       TO with a segment inside (ellipse value < 0.9)  : 2/256 (segments: 5)
+       TO with a segment deep inside (< 0.5)           : 2/256 (segments: 5)
+Postprocess TO :  0.0008473396301269531
+Store data     :  0.24721646308898926
+  [dV/dx targets]  25600 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          2.48e-06  6.57e-05  3.44e-05  1.44e-05  3.67e-06
+       99th perc |dV/dq|                           6.07      3.42      4.38      1.16      1.07
+       max |dV/dq|                             4.07e+03       101  1.89e+03     1e+03       733
+  [huge dV/dx targets]  |dV/dq| > 1000: 5/25600 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       huge targets               100%         0%         0%         0%           0.0506
+       other targets               11%        33%         0%        56%         0.000101
+  [losses]  7000 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total              0.3611 ->     0.3607   (0.9026)
+         value term (no w_S)      32.75 ->      33.11   (87.02)
+         gradient term          0.03365 ->    0.02958   (0.03244)
+       actor                    0.02081 ->     0.0183   (0.01694)
+  [V labels]  65536 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median   -0.097 | 99th perc     5.09 | max      231
+       cost-to-go part     median   -0.305 | 99th perc     4.71 | max      230
+       bootstrap part      median    0.152 | 99th perc     0.76 | max    0.927   (done: 25%)
+       label > 50              84 transitions | share of the value error:  98.1%
+       label > 100             84 transitions | share of the value error:  98.1%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+Saving time    :  0.0008289813995361328
+2 TO problem solved: 256 ActorCritic time: 4.866487  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 6
+#### EPISODE 3 ####
+Create init TO :  0.00042891502380371094
+Solve TO (255.0) :  15.915527105331421
+  [TO] solved 255/300  (cost < max_cost: 299 | viol < 2: 255 | NaN: 0)
+       cost                   median 2.68      max 1.14e+03
+       max viol [mm], TO      median 0.483     max 970
+       max viol [mm], warm st.median 17.3      max 1.24e+03
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  2.42   1.47   2.18   1.96   1.89
+       95th percentile                      0.82   0.72   0.87   0.64   0.62
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (45)                   45 / 3.72             1 / 0             0 / 0         1 / 0.641
+       warm start, failed TO                9 / 0         35 / 14.1          36 / 374         45 / 52.8
+       warm start, all (300)               39 / 0            57 / 0            49 / 0        300 / 15.8
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 7.53 | 95th perc 2.37
+       TO with a segment inside (ellipse value < 0.9)  : 1/255 (segments: 2)
+       TO with a segment deep inside (< 0.5)           : 1/255 (segments: 2)
+Postprocess TO :  0.0008816719055175781
+Store data     :  0.2545633316040039
+  [dV/dx targets]  25500 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          2.48e-06  7.54e-05  4.14e-05  1.59e-05  4.01e-06
+       99th perc |dV/dq|                           5.84      4.14       4.3      1.43      1.12
+       max |dV/dq|                             6.93e+03       584  3.26e+03  1.59e+03  1.24e+03
+  [huge dV/dx targets]  |dV/dq| > 1000: 4/25500 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       huge targets               100%         0%         0%         0%            0.213
+       other targets               13%        31%         0%        56%         0.000104
+  [losses]  10000 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total              0.3979 ->     0.4099   (0.8131)
+         value term (no w_S)      36.45 ->      38.01   (79.22)
+         gradient term          0.03335 ->    0.02978   (0.02092)
+       actor                    0.01479 ->    0.01169   (0.01044)
+  [V labels]  65536 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median   -0.414 | 99th perc        6 | max      231
+       cost-to-go part     median   -0.347 | 99th perc     4.75 | max      230
+       bootstrap part      median  -0.0975 | 99th perc     3.19 | max     3.33   (done: 25%)
+       label > 50             130 transitions | share of the value error:  98.4%
+       label > 100             84 transitions | share of the value error:  85.9%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+Saving time    :  0.0011410713195800781
+3 TO problem solved: 255 ActorCritic time: 6.670509  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 6
+#### EPISODE 4 ####
+Create init TO :  0.0003178119659423828
+Solve TO (275.0) :  14.346351861953735
+  [TO] solved 275/300  (cost < max_cost: 300 | viol < 2: 275 | NaN: 0)
+       cost                   median 2.8       max 597
+       max viol [mm], TO      median 0.455     max 550
+       max viol [mm], warm st.median 4.83      max 631
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  2.52   1.51   2.26   2.06   1.97
+       95th percentile                      0.80   0.72   0.82   0.63   0.62
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (25)                   25 / 3.72             2 / 0             0 / 0         2 / 0.643
+       warm start, failed TO            16 / 8.28         25 / 9.06          18 / 157         25 / 58.4
+       warm start, all (300)               49 / 0            65 / 0            59 / 0        260 / 4.75
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 7.86 | 95th perc 2.35
+       TO with a segment inside (ellipse value < 0.9)  : 2/275 (segments: 4)
+       TO with a segment deep inside (< 0.5)           : 2/275 (segments: 4)
+Postprocess TO :  0.0008566379547119141
+Store data     :  0.256394624710083
+  [dV/dx targets]  27500 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          1.86e-06  8.21e-05  4.38e-05  1.63e-05   4.4e-06
+       99th perc |dV/dq|                           6.75      5.12      3.85      1.18      1.16
+       max |dV/dq|                             4.07e+03       946   1.9e+03     1e+03       732
+  [huge dV/dx targets]  |dV/dq| > 1000: 5/27500 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       huge targets                80%         0%        20%         0%           0.0681
+       other targets               20%        25%         0%        56%         0.000149
+  [losses]  13000 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total              0.4879 ->     0.4583   (0.5917)
+         value term (no w_S)      45.95 ->       43.8   (55.77)
+         gradient term          0.02846 ->    0.02034   (0.03396)
+       actor                    0.01066 ->   0.009362   (0.009115)
+  [V labels]  65536 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median   -0.467 | 99th perc     7.72 | max      239
+       cost-to-go part     median   -0.345 | 99th perc     4.74 | max      233
+       bootstrap part      median   -0.243 | 99th perc     5.04 | max     6.85   (done: 25%)
+       label > 50             123 transitions | share of the value error:  98.7%
+       label > 100             77 transitions | share of the value error:  88.1%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+Saving time    :  0.0014448165893554688
+4 TO problem solved: 275 ActorCritic time: 8.515654  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 7
+#### EPISODE 5 ####
+Create init TO :  0.0003314018249511719
+Solve TO (299.0) :  21.188042879104614
+  [TO] solved 299/300  (cost < max_cost: 300 | viol < 2: 299 | NaN: 0)
+       cost                   median 2.63      max 10.9
+       max viol [mm], TO      median 0.613     max 2.56
+       max viol [mm], warm st.median 4.1       max 34.8
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  1.10   1.07   1.03   0.89   0.89
+       95th percentile                      0.80   0.75   0.89   0.72   0.62
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (1)                   0 / 0.0651             0 / 0             0 / 0          1 / 2.56
+       warm start, failed TO                0 / 0             0 / 0             0 / 0          1 / 5.55
+       warm start, all (300)               33 / 0            26 / 0             0 / 0        248 / 3.98
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 3.88 | 95th perc 2.36
+       TO with a segment inside (ellipse value < 0.9)  : 0/299 (segments: 0)
+       TO with a segment deep inside (< 0.5)           : 0/299 (segments: 0)
+Postprocess TO :  0.0008594989776611328
+Store data     :  0.2513308525085449
+  [dV/dx targets]  29900 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          3.57e-06  0.000109  6.29e-05  2.39e-05  4.09e-06
+       99th perc |dV/dq|                           15.5      5.48       7.3      1.91      2.83
+       max |dV/dq|                                 30.1      9.89      14.3      3.62      4.83
+  [huge dV/dx targets]  |dV/dq| > 1000: 0/29900 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       other targets                9%        26%         0%        65%         0.000179
+  [losses]  15000 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total                0.47 ->     0.4368   (0.2823)
+         value term (no w_S)      40.64 ->       39.4   (24.95)
+         gradient term          0.06357 ->    0.04284   (0.03274)
+       actor                   0.008524 ->   -0.01702   (-0.01534)
+  [V labels]  65536 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median   -0.484 | 99th perc        7 | max      239
+       cost-to-go part     median   -0.328 | 99th perc     4.88 | max      233
+       bootstrap part      median   -0.257 | 99th perc     4.46 | max     5.98   (done: 25%)
+       label > 50              97 transitions | share of the value error:  99.0%
+       label > 100             51 transitions | share of the value error:  87.2%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+Saving time    :  0.001678466796875
+5 TO problem solved: 299 ActorCritic time: 9.660796  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 7
+#### EPISODE 6 ####
+Create init TO :  0.0003483295440673828
+Solve TO (292.0) :  13.893735647201538
+  [TO] solved 292/300  (cost < max_cost: 300 | viol < 2: 292 | NaN: 0)
+       cost                   median 2.46      max 344
+       max viol [mm], TO      median 0.43      max 442
+       max viol [mm], warm st.median 62.1      max 442
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  2.59   1.76   2.32   1.83   2.07
+       95th percentile                      0.82   0.74   0.88   0.68   0.63
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (8)                     8 / 3.72             1 / 0             0 / 0         1 / 0.642
+       warm start, failed TO              8 / 251            8 / 69             0 / 0            8 / 96
+       warm start, all (300)               41 / 0        204 / 37.2             0 / 0        275 / 60.9
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 7.92 | 95th perc 2.39
+       TO with a segment inside (ellipse value < 0.9)  : 1/292 (segments: 1)
+       TO with a segment deep inside (< 0.5)           : 1/292 (segments: 1)
+Postprocess TO :  0.0008804798126220703
+Store data     :  0.2586493492126465
+  [dV/dx targets]  29200 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          2.53e-06  7.24e-05  4.15e-05  1.59e-05  2.87e-06
+       99th perc |dV/dq|                           6.12      4.64       4.2      1.48      1.22
+       max |dV/dq|                             4.89e+03       333  2.23e+03       430  1.02e+03
+  [huge dV/dx targets]  |dV/dq| > 1000: 1/29200 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       huge targets               100%         0%         0%         0%            0.095
+       other targets               10%        31%         0%        59%         0.000108
+  [losses]  15000 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total               0.238 ->     0.2249   (0.3849)
+         value term (no w_S)      20.13 ->      19.44   (35.23)
+         gradient term          0.03667 ->    0.03051   (0.03265)
+       actor                   -0.02083 ->   -0.05893   (-0.06282)
+  [V labels]  65536 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median   -0.514 | 99th perc     5.63 | max      237
+       cost-to-go part     median   -0.351 | 99th perc      4.9 | max      233
+       bootstrap part      median     -0.3 | 99th perc      3.9 | max     4.78   (done: 25%)
+       label > 50              30 transitions | share of the value error:  99.4%
+       label > 100             30 transitions | share of the value error:  99.4%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+Saving time    :  0.0016672611236572266
+6 TO problem solved: 292 ActorCritic time: 9.690687  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 6
+#### EPISODE 7 ####
+Create init TO :  0.0003421306610107422
+Solve TO (206.0) :  14.026742935180664
+  [TO] solved 206/300  (cost < max_cost: 300 | viol < 2: 206 | NaN: 0)
+       cost                   median 5.05      max 577
+       max viol [mm], TO      median 0.837     max 987
+       max viol [mm], warm st.median 15.3      max 987
+  [|u| of the solved TO, rad/s]    joints:      q1     q2     q3     q4     q5
+       max                                  2.52   1.48   2.26   2.07   1.97
+       95th percentile                      0.82   0.74   0.88   0.72   0.63
+       u_max                                2.00   2.00   2.00   2.00   2.00
+  [violation per group]  cell = n. trajectories over 2 mm / median of the max violation [mm]
+                                        obstacles             wrist            joints             plane
+       failed TO (94)                    94 / 3.8             0 / 0             0 / 0         1 / 0.655
+       warm start, failed TO             94 / 197             0 / 0             0 / 0         94 / 20.2
+       warm start, all (300)           178 / 6.38             8 / 0             0 / 0        300 / 12.8
+  [obstacle crossing, solved TO]  EE step on the plane [cm]: max 7.89 | 95th perc 2.37
+       TO with a segment inside (ellipse value < 0.9)  : 5/206 (segments: 5)
+       TO with a segment deep inside (< 0.5)           : 5/206 (segments: 5)
+Postprocess TO :  0.0008766651153564453
+Store data     :  0.24634790420532227
+  [dV/dx targets]  20600 transitions   joints:        q1        q2        q3        q4        q5
+       median |dV/dq|                          2.17e-06  7.94e-05  4.44e-05  1.76e-05  2.94e-06
+       99th perc |dV/dq|                            5.4      4.72      4.19      1.57      1.25
+       max |dV/dq|                             4.05e+03        96  1.89e+03  1.01e+03       727
+  [huge dV/dx targets]  |dV/dq| > 1000: 5/20600 transitions   cell = % of transitions with the group active (g > -2 mm)
+                             obstacles      wrist     joints   no ineq.  median |h| [mm]
+       huge targets               100%         0%         0%         0%           0.0574
+       other targets               10%        26%         0%        64%         8.94e-05
+  [losses]  10001 updates   mean of the first 10% -> mean of the last 10% (last value)
+       critic total              0.2988 ->      0.291   (0.564)
+         value term (no w_S)      26.78 ->      26.19   (51.56)
+         gradient term          0.03106 ->    0.02911   (0.04844)
+       actor                   -0.03747 ->   -0.07665   (-0.08272)
+  [V labels]  65536 transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))
+       label               median   -0.387 | 99th perc      6.5 | max      152
+       cost-to-go part     median    -0.36 | 99th perc     5.05 | max      152
+       bootstrap part      median  -0.0832 | 99th perc     4.56 | max     18.3   (done: 25%)
+       label > 50             136 transitions | share of the value error:  98.9%
+       label > 100            136 transitions | share of the value error:  98.9%
+       label > 500              0 transitions | share of the value error:   0.0%
+  [actor ALM] rho 0.02 | mu (plane) 0.00
+       lambda obstacles         0.80    0.80    0.80
+       lambda wrist j4, j5      0.80    0.80
+       lambda q_min q1..q5      0.80    0.80    0.80    0.80    0.80
+       lambda q_max q1..q5      0.80    0.80    0.80    0.80    0.80
+Saving time    :  0.0012242794036865234
+7 TO problem solved: 206 ActorCritic time: 6.748316  STDCritic time: 0.000000
+System: ulixarm - N_try = 101
+ICS plot saved 7
+Elapsed time:  325.6401195526123
+Elapsed time all:  341.10517716407776
