@@ -1,0 +1,135 @@
+Command: python3 main.py --system-id=single_integrator --seed=3 --GPU-device=None --w-S=1e-2 --test-n=3 --plot-flag=1 --BICSf=0.7 --unif-f=0.3
+Arguments: {'test_n': 3, 'seed': 3, 'system_id': 'single_integrator', 'GPU_device': 'None', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0.7, 'unif_f': 0.3}
+Seed used: 3
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+ICS plot saved 66
+Elapsed time TO init:  9.074638366699219
+#### EPISODE 0 ####
+ICS plot saved 66
+Create init TO :  0.0004429817199707031
+Solve TO (300.0) :  13.388123512268066
+Postprocess TO :  0.22264933586120605
+Store data     :  0.6423764228820801
+ALM -> lambda: [20.06879  20.100182 20.05738 ]  rho: 11.695395469665527
+0  :  19.52602195739746
+Saving time    :  0.19507837295532227
+0 TO problem solved: 300 ActorCritic time: 1.605114  STDCritic time: 0.561526
+System: single_integrator - N_try = 3
+ICS plot saved 28
+#### EPISODE 1 ####
+Create init TO :  0.00022149085998535156
+Solve TO (199.0) :  8.815071105957031
+Postprocess TO :  0.13832831382751465
+Store data     :  0.507096529006958
+ALM -> lambda: [20.115595 20.532803 20.441399]  rho: 15.863405227661133
+Saving time    :  0.0008485317230224609
+1 TO problem solved: 199 ActorCritic time: 1.207132  STDCritic time: 0.004668
+System: single_integrator - N_try = 3
+ICS plot saved 43
+#### EPISODE 2 ####
+Create init TO :  0.0001354217529296875
+Solve TO (203.0) :  9.757378816604614
+Postprocess TO :  0.0013034343719482422
+Store data     :  0.43447160720825195
+ALM -> lambda: [20.21052  20.648603 25.052345]  rho: 27.895103454589844
+5000.0  :  250.52736854553223
+Saving time    :  0.007073640823364258
+2 TO problem solved: 203 ActorCritic time: 0.000941  STDCritic time: 0.003542
+System: single_integrator - N_try = 3
+ICS plot saved 59
+#### EPISODE 3 ####
+Create init TO :  0.00022172927856445312
+Solve TO (210.0) :  10.156911611557007
+Postprocess TO :  0.0014450550079345703
+Store data     :  0.4883866310119629
+ALM -> lambda: [20.31806  36.182117 49.629635]  rho: 73.51683044433594
+10000.0  :  422.7283133029938
+Saving time    :  0.005706787109375
+3 TO problem solved: 210 ActorCritic time: 0.000793  STDCritic time: 0.001275
+System: single_integrator - N_try = 3
+ICS plot saved 65
+#### EPISODE 4 ####
+Create init TO :  0.00017547607421875
+Solve TO (207.0) :  8.333559036254883
+Postprocess TO :  0.0013031959533691406
+Store data     :  0.4391195774078369
+ALM -> lambda: [ 20.669235  55.1791   110.62698 ]  rho: 161.6067657470703
+15000.0  :  678.288452744484
+Saving time    :  0.008870124816894531
+4 TO problem solved: 207 ActorCritic time: 0.000879  STDCritic time: 0.003106
+System: single_integrator - N_try = 3
+ICS plot saved 66
+#### EPISODE 5 ####
+Create init TO :  0.0004825592041015625
+Solve TO (210.0) :  8.05540919303894
+Postprocess TO :  0.0017561912536621094
+Store data     :  0.017025470733642578
+ALM -> lambda: [ 21.078444  56.31556  114.160126]  rho: 202.22500610351562
+20000.0  :  954.4667139053345
+25000.0  :  954.4677527291434
+Saving time    :  0.007904767990112305
+5 TO problem solved: 210 ActorCritic time: 0.001454  STDCritic time: 0.002074
+System: single_integrator - N_try = 3
+ICS plot saved 66
+#### EPISODE 6 ####
+Create init TO :  0.0002162456512451172
+Solve TO (210.0) :  9.48162293434143
+Postprocess TO :  0.0019459724426269531
+Store data     :  0.01389932632446289
+ALM -> lambda: [ 21.531591  56.97075  114.30425 ]  rho: 246.11383056640625
+30000.0  :  1288.2110241651535
+Saving time    :  0.0062601566314697266
+6 TO problem solved: 210 ActorCritic time: 0.001010  STDCritic time: 0.001463
+System: single_integrator - N_try = 3
+ICS plot saved 65
+#### EPISODE 7 ####
+Create init TO :  0.00023889541625976562
+Solve TO (210.0) :  10.48644471168518
+Postprocess TO :  0.0017516613006591797
+Store data     :  0.016295433044433594
+ALM -> lambda: [ 21.93105  57.46659 114.56729]  rho: 290.79107666015625
+35000.0  :  1694.797884464264
+40000.0  :  1694.798589653439
+Saving time    :  0.01242375373840332
+7 TO problem solved: 210 ActorCritic time: 0.001269  STDCritic time: 0.004642
+System: single_integrator - N_try = 3
+ICS plot saved 66
+#### EPISODE 8 ####
+Create init TO :  0.00025391578674316406
+Solve TO (210.0) :  13.268282413482666
+Postprocess TO :  0.0016875267028808594
+Store data     :  0.015079259872436523
+ALM -> lambda: [ 22.328762  58.06767  114.98595 ]  rho: 339.8877868652344
+45000.0  :  2155.662241625786
+50000.0  :  2155.6630387783052
+Saving time    :  0.013593673706054688
+8 TO problem solved: 210 ActorCritic time: 0.001594  STDCritic time: 0.001678
+System: single_integrator - N_try = 3
+ICS plot saved 66
+#### EPISODE 9 ####
+Create init TO :  0.0002994537353515625
+Solve TO (210.0) :  10.093939065933228
+Postprocess TO :  0.0024094581604003906
+Store data     :  0.018719911575317383
+ALM -> lambda: [ 22.906036  61.06834  116.121506]  rho: 424.1254577636719
+55000.0  :  2623.6713889945636
+60000.0  :  2623.6727486306972
+Saving time    :  0.018113374710083008
+9 TO problem solved: 210 ActorCritic time: 0.002991  STDCritic time: 0.004002
+System: single_integrator - N_try = 3
+ICS plot saved 66
+#### EPISODE 10 ####
+Create init TO :  0.0003132820129394531
+Solve TO (210.0) :  11.565723180770874
+Postprocess TO :  0.0028319358825683594
+Store data     :  0.02167987823486328
+ALM -> lambda: [ 23.448196  62.176445 116.509384]  rho: 494.7434997558594
+65000.0  :  3180.221170425415
+70000.0  :  3180.2225656306287
+75000.0  :  3180.2239608358423
+Saving time    :  0.021393537521362305
+10 TO problem solved: 210 ActorCritic time: 0.002791  STDCritic time: 0.000000
+System: single_integrator - N_try = 3
+ICS plot saved 66
+Elapsed time:  3505.908100605011
+Elapsed time all:  3532.110455274582

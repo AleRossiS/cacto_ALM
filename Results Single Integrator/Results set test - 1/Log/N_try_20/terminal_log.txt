@@ -1,0 +1,25 @@
+Command: python3 main.py --system-id=single_integrator --seed=0 --GPU-device=None --w-S=1e-2 --test-n=20 --plot-flag=1 --BICSf=0.7 --unif-f=0.3
+Arguments: {'test_n': 20, 'seed': 0, 'system_id': 'single_integrator', 'GPU_device': 'None', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0.7, 'unif_f': 0.3}
+Seed used: 0
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+ICS plot saved 66
+Elapsed time TO init:  11.85910177230835
+#### EPISODE 0 ####
+ICS plot saved 66
+Create init TO :  0.00040602684020996094
+Solve TO (300.0) :  32.5481173992157
+Postprocess TO :  0.14219379425048828
+Store data     :  0.5407438278198242
+Traceback (most recent call last):
+  File "/home/ale_rossi/Tesi/cacto_ALM/main.py", line 743, in <module>
+    print('ALM -> lambda:', alm_lambda, ' rho:', float(alm_rho))   # NOTE NEW
+                                                 ~~~~~^^^^^^^^^
+  File "/home/ale_rossi/miniconda3/envs/cacto_ALM_jax/lib/python3.13/site-packages/jax/_src/array.py", line 340, in __float__
+    return self._value.__float__()
+           ^^^^^^^^^^^
+  File "/home/ale_rossi/miniconda3/envs/cacto_ALM_jax/lib/python3.13/site-packages/jax/_src/profiler.py", line 588, in wrapper
+    return func(*args, **kwargs)
+  File "/home/ale_rossi/miniconda3/envs/cacto_ALM_jax/lib/python3.13/site-packages/jax/_src/array.py", line 696, in _value
+    npy_value, did_copy = self._to_np_array_did_copy()
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+KeyboardInterrupt
