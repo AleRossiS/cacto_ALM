@@ -5,7 +5,7 @@ import importlib.util
 import numpy as np  
 
 # --- Paths ---
-CACTO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))   # cacto_ALM folder
+CACTO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))   # cacto_ALM folder (utilities -> single_integrator -> models_eval -> cacto_ALM)
 RESULTS_DIR = os.path.join(CACTO_ROOT, 'Results Single Integrator', 'Results set test - 1')
 if CACTO_ROOT not in sys.path:
     sys.path.insert(0, CACTO_ROOT)   # to import NN_jax, environment_TO, TO from the CACTO code
