@@ -7,7 +7,7 @@ system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = (25000 * 3) + 1                                                        # Max NNs updates
+NUPDATES = (25000 * 4) + 1                                                        # Max NNs updates
 UPDATE_LOOPS = np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
 EP_UPDATE = 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
@@ -76,7 +76,7 @@ constraints_threshold = 2        # [mm] max violation of every constraint
 lambda_init = 0.8         # [1/mm] Initial Lagrange multipliers of the inequalities 
 mu_init = 0.0             # [1/mm] Initial Lagrange multiplier of the equality (plane), free sign
 rho_init = 0.016          # [1/mm^2] Initial penalty 
-eta_lambda = 0.0          # Dual step size per update
+eta_lambda = 0.01          # Dual step size per update
 rho_growth = 1.00005      # Penalty growth per update
 lambda_max = 1e5          # [1/mm] Upper bound of the multipliers
 rho_max = 1e3             # [1/mm^2] Upper bound of the penalty
