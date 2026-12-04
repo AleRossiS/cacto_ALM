@@ -7,7 +7,7 @@ system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = (25000 * 6) + 1                                                        # Max NNs updates
+NUPDATES = (25000 * 3) + 1                                                        # Max NNs updates
 UPDATE_LOOPS = np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
 EP_UPDATE = 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
@@ -28,13 +28,13 @@ if not MC:
 
 
 ### Savings parameters
-save_flag = 0 #aaa 1
+save_flag = 1
 if save_flag:
     save_interval = 5000 #5000                                                      # Save NNs interval
 else:
     save_interval = np.inf                                                     # Save NNs interval
 
-plot_flag = 0 #aaa 1
+plot_flag = 1
 if plot_flag:
     plot_rollout_interval_diff_loc = 1000 #6000                                      # plot.rollout() interval - diff_loc (# update)
 else:
