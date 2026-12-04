@@ -1,6 +1,7 @@
 import os
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3' # {'0' -> show all logs, '1' -> filter out info, '2' -> filter out warnings}
 os.environ['XLA_PYTHON_CLIENT_PREALLOCATE'] = 'false'   # Allocate GPU memory on demand (no 75% preallocation: shared workstation)
+os.environ.setdefault('JAX_DEFAULT_MATMUL_PRECISION', 'highest')   # Full float32 matmul on GPU (no TF32: it changes the TO and critic results)
 import jax
 os.environ['XLA_FLAGS'] = (
     "--xla_backend_extra_options="
