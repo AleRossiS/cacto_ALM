@@ -1,0 +1,168 @@
+os = <module 'os' (frozen)>
+np = <module 'numpy' from '/home/arossi/miniconda3/envs/cacto_ALM_jax/lib/python3.13/site-packages/numpy/__init__.py'>
+pin = <module 'pinocchio' from '/home/arossi/miniconda3/envs/cacto_ALM_jax/lib/python3.13/site-packages/pinocchio/__init__.py'>
+system_id = ulixarm
+NUPDATES = 100001
+UPDATE_LOOPS = [ 1000.  4000.  7000. 10000. 13000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000. 15000.
+ 15000. 15000. 15000. 15000. 15000. 15000. 15000.]
+EP_UPDATE = 300
+NLOOPS = 167
+NSTEPS = 100
+CRITIC_LEARNING_RATE = 0.0005
+STD_CRITIC_LEARNING_RATE = 0.001
+ACTOR_LEARNING_RATE = 0.0006
+REPLAY_SIZE = 65536
+BATCH_SIZE = 2048
+MC = 0
+nsteps_TD_N = 25
+UPDATE_RATE = 0.001
+save_flag = 1
+save_interval = 5000
+plot_flag = 1
+plot_rollout_interval_diff_loc = 1000
+ELL_L = 0.25
+ELL_W = 0.1
+XC1 = 0.46
+YC1 = 0.0
+TARGET_GAP = 0.04
+X_ARM = 0.35500000000000004
+XC2 = 0.35500000000000004
+YC2 = 0.125
+XC3 = 0.35500000000000004
+YC3 = -0.125
+A1 = 0.1
+B1 = 0.25
+A2 = 0.25
+B2 = 0.1
+A3 = 0.25
+B3 = 0.1
+obs_param = [ 0.46   0.     0.355  0.125  0.355 -0.125  0.1    0.25   0.25   0.1
+  0.25   0.1  ]
+x_des = 0.55
+y_des = 0.0
+TARGET_STATE = [0.55 0.  ]
+CACTO_ALM = 1
+maxiter_al = 9
+penalty_init = 0.001
+penalty_update_rate = 3.0
+constraints_threshold = 2
+lambda_init = 0.8
+mu_init = 0.0
+rho_init = 0.016
+eta_lambda = 0.05
+rho_growth = 1.00005
+lambda_max = 100000.0
+rho_max = 1000.0
+viol_tol = 0.5
+w_d = 250000.0
+w_peak = 500000.0
+w_u = 100.0
+w_b = 10000.0
+w_ob = 0
+w_q = 0
+w_z = 0
+cost_weights_running = [2.5e+05 5.0e+05 0.0e+00 0.0e+00 0.0e+00 1.0e+02]
+alpha_obs = 50
+alpha_peak = 250
+eps_peak = 4e-05
+soft_max_param = [ 50 250]
+offset_cost_fun = 0
+scale_cost_fun = 1e-05
+cost_funct_param = [0.e+00 1.e-05]
+maxiter = 100
+max_cost = 1000.0
+maxiter_ws = 50
+quant_maxiter = 1
+psd_delta = 0.0001
+l_c = 1.0
+test_set = set test - 1
+Config_path = ./Results Ulixarm/Results set test - 1/Configs/
+Fig_path = ./Results Ulixarm/Results set test - 1/Figures
+NNs_path = ./Results Ulixarm/Results set test - 1/NNs
+Log_path = ./Results Ulixarm/Results set test - 1/Log/
+Code_path = ./Results Ulixarm/Results set test - 1/Code/
+path_list = ['./Results Ulixarm/Results set test - 1/Figures', './Results Ulixarm/Results set test - 1/NNs', './Results Ulixarm/Results set test - 1/Log/', './Results Ulixarm/Results set test - 1/Code/']
+q_ik_nominal = [ 0.  -0.5  2.   1.2  0. ]
+ik_noise = 0.4
+ik_max_tries = 5
+URDF_FILENAME = arm.urdf
+modelPath = /home/arossi/cacto_ALM/urdf/arm.urdf
+robot_full = Nb joints = 7 (nq=6,nv=6)
+  Joint 0 universe: parent=0
+  Joint 1 joint1: parent=0
+  Joint 2 joint2: parent=1
+  Joint 3 joint3: parent=2
+  Joint 4 joint4: parent=3
+  Joint 5 joint5: parent=4
+  Joint 6 joint6: parent=5
+
+locked_joints = ['joint6']
+q_locked = [0. 0. 0. 0. 0. 0.]
+robot_model = Nb joints = 6 (nq=5,nv=5)
+  Joint 0 universe: parent=0
+  Joint 1 joint1: parent=0
+  Joint 2 joint2: parent=1
+  Joint 3 joint3: parent=2
+  Joint 4 joint4: parent=3
+  Joint 5 joint5: parent=4
+
+end_effector_frame_id = manipulator_tool0
+nq = 5
+nv = 5
+nx = 5
+na = 5
+dt = 0.05
+q_min = [-1.8326     -1.57079633 -1.57079633 -1.57079633 -1.8326    ]
+q_max = [1.8326  1.25664 2.82743 2.61799 1.8326 ]
+q_margin = 0.05
+q_center = [ 0.         -0.15707816  0.62831684  0.52359684  0.        ]
+q_range = [1.8326     1.41371816 2.19911316 2.09439316 1.8326    ]
+nb_state = 6
+x_init_min = [-1.7826     -1.52079633 -1.52079633 -1.52079633 -1.7826      0.        ]
+x_init_max = [1.7826  1.20664 2.77743 2.56799 1.7826  0.     ]
+T_horizon = 5.0
+shift = [-0.          0.15707816 -0.62831684 -0.52359684 -0.         -2.5       ]
+state_norm_arr = [1.8326     1.41371816 2.19911316 2.09439316 1.8326     2.5       ]
+nb_action = 5
+u_max = [2. 2. 2. 2. 2.]
+u_min = [-2. -2. -2. -2. -2.]
+stabilizing_controller = [0. 0. 0. 0. 0.]
+z0 = 0.04
+wrist_joints = ['joint4', 'joint5']
+z_wrist_min = 0.08
+R_MIN = 0.13
+R_MAX = 0.63
+TH_MAX = 0.9599310885968813
+X_MOUTH = 0.23000000000000004
+Y_SIDE = 0.205
+init_pos_sim = [[0.34500000000000003, 0.0], [0.23000000000000004, 0.0], [0.16000000000000003, 0.0], [0.23000000000000004, 0.205], [0.23000000000000004, -0.205], [0.55, 0.205], [0.55, -0.205]]
+fig_ax_lim = [[-0.05  0.68]
+ [-0.68  0.68]]
+profile = 0
+supervise_learn_flag = 0
+features_critic = [128, 128, 256, 256, 1]
+features_actor = [256, 256, 256, 5]
+NORMALIZE_INPUTS = 1
+areg = 0.001
+creg = 0.1
+remapped_indices = None
+tau2u = 0
+nb_MPC_step = 1
+MAP_BATCH_SIZE_TO = 300
+Seed = 0
+w_S = 0.01

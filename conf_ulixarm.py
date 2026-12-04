@@ -74,10 +74,10 @@ constraints_threshold = 2        # [mm] max violation of every constraint
 
 # Actor AL terms 
 lambda_init = 0.8         # [1/mm] Initial Lagrange multipliers of the inequalities 
-mu_init = 0.0             # [1/mm] Initial Lagrange multiplier of the equality (plane), free sign
+mu_init = 0.1             # [1/mm] Initial Lagrange multiplier of the equality (plane), free sign
 rho_init = 0.016          # [1/mm^2] Initial penalty 
-eta_lambda = 0.01          # Dual step size per update
-rho_growth = 1.00005      # Penalty growth per update
+eta_lambda = 0.05          # Dual step size per update
+rho_growth = 1 + 1e-4      # Penalty growth per update
 lambda_max = 1e5          # [1/mm] Upper bound of the multipliers
 rho_max = 1e3             # [1/mm^2] Upper bound of the penalty
 viol_tol = 0.5            # [mm] Violation (minibatch mean) above which rho grows 
