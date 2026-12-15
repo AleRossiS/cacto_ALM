@@ -1,0 +1,3 @@
+Command: python3 main.py --system-id ulixarm --GPU-device 1 --plot-flag 1 --w-S=1e-2 --test-n 24 --seed 0
+Arguments: {'test_n': 24, 'seed': 0, 'system_id': 'ulixarm', 'GPU_device': '1', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0, 'unif_f': 0}
+Seed used: 0
