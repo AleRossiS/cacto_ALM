@@ -707,8 +707,21 @@ if __name__ == '__main__':
         """Print the phase just completed, its time from t0 and optional extra info."""
         print(f'  {txt:<24}{time.time()-t0:8.2f} s' + (f'   ({extra})' if extra else ''), flush=True)
 
+    # NOTE NEW: constraint groups and unit for the log (default: a single group with all the actor constraints, no unit)
+    log_unit = getattr(env_TO, 'constraint_unit', '')
+    log_groups = getattr(env_TO, 'constraint_groups', {'constraints': (0, alm_lambda.shape[0])})
+
+    def group_violation(X):
+        """Max violation of each trajectory, per constraint group (n, n_groups). Equalities as [h, -h]: real violation, no band."""
+        g = jax.vmap(jax.vmap(env_TO.constraint_func_wrapped))(X)                                           # (n, N+1, n_ineq)
+        if HAS_EQ:
+            h = jax.vmap(jax.vmap(env_TO.eq_constraint_func_wrapped))(X).reshape(X.shape[0], X.shape[1], -1)   # (n, N+1, n_eq)
+            g = jnp.concatenate([g, h, -h], axis=2)                                                         # same order of the actor constraints
+        v = jnp.max(jnp.maximum(g, 0.0), axis=1)                                                            # max over the nodes (n, n_constraints)
+        return jnp.stack([jnp.max(v[:, a:b], axis=1) for a, b in log_groups.values()], axis=1)
+
     # NOTE NEW: episode summary, printed at the end of every episode
-    def print_episode(sf, TO_step_cost, TO_states, X_ws, critic_losses, actor_losses, g_means, n_updates, alm_lambda, alm_rho):
+    def print_episode(sf, viol_TO, viol_ws, cost_TO, nan_TO, critic_losses, actor_losses, g_means, n_updates, alm_lambda, alm_rho):
         """Print the episode summary: TO result, trajectories violating the constraints and training (losses, actor violation, ALM)."""
 
         print('', flush=True)
@@ -720,24 +733,13 @@ if __name__ == '__main__':
             print(f'TO:  {n_ok}/{n_TO} solved\n', flush=True)
         else:
             thr = conf.constraints_threshold
-            unit = getattr(env_TO, 'constraint_unit', '')                                                   # unit of the constraints ('' if not defined)
-            groups = getattr(env_TO, 'constraint_groups', {'constraints': (0, alm_lambda.shape[0])})        # default: a single group with all the constraints
+            unit, groups = log_unit, log_groups
             names = list(groups.keys())
 
-            def group_violation(X):
-                """Max violation of each trajectory, per constraint group (n, n_groups). Equalities as [h, -h]: real violation, no band."""
-                g = jax.vmap(jax.vmap(env_TO.constraint_func_wrapped))(X)                                   # (n, N+1, n_ineq)
-                if HAS_EQ:
-                    h = jax.vmap(jax.vmap(env_TO.eq_constraint_func_wrapped))(X).reshape(X.shape[0], X.shape[1], -1)   # (n, N+1, n_eq)
-                    g = jnp.concatenate([g, h, -h], axis=2)                                                 # same order of the actor constraints
-                v = jnp.max(jnp.maximum(g, 0.0), axis=1)                                                    # max over the nodes (n, n_constraints)
-                return jnp.stack([jnp.max(v[:, a:b], axis=1) for a, b in groups.values()], axis=1)
-
             # TO: why the failed TO failed (a TO can fail for more than one reason)
-            viol_TO, viol_ws = group_violation(TO_states), group_violation(X_ws)
             fail_viol = int(jnp.sum(~ok & (jnp.max(viol_TO, axis=1) >= thr)))
-            fail_cost = int(jnp.sum(~ok & (jnp.sum(TO_step_cost, axis=1) >= conf.max_cost)))
-            fail_nan = int(jnp.sum(~ok & jnp.any(jnp.isnan(TO_states), axis=(1, 2))))
+            fail_cost = int(jnp.sum(~ok & (cost_TO >= conf.max_cost)))
+            fail_nan = int(jnp.sum(~ok & nan_TO))
             print(f'TO:  {n_ok}/{n_TO} solved   (failed: {fail_viol} for constraints, {fail_cost} for cost, {fail_nan} NaN)\n', flush=True)
 
             # Number of trajectories over the threshold, per group
@@ -838,6 +840,15 @@ if __name__ == '__main__':
         jax.block_until_ready(sf)
         print_phase(f'TO solved ({int(jnp.sum(sf != 0))}/{len(sf)})', time_start)
 
+        # NOTE NEW: TO statistics for the log, computed here because postprocess_TO_data deletes TO_states and TO_step_cost (donated buffers)
+        if conf.CACTO_ALM:
+            viol_TO, viol_ws = group_violation(TO_states), group_violation(X_ws)
+        else:
+            viol_TO = viol_ws = None                                    # no constraints
+        cost_TO = jnp.sum(TO_step_cost, axis=1)
+        nan_TO = jnp.any(jnp.isnan(TO_states), axis=(1, 2))
+        jax.block_until_ready((viol_TO, viol_ws, cost_TO, nan_TO))     # computed before the postprocess reuses the memory
+
         # Postprocess TO data
         time_start = time.time()
         state_arr, partial_reward_to_go_arr, state_next_rollout_arr, done_arr, rwrd_arr, RL_ee_pos_arr, dVdx_arr = jax.vmap(TrOp.postprocess_TO_data)(TO_states, TO_step_cost, TO_ee_pos_arr, dVdx)
@@ -914,7 +925,7 @@ if __name__ == '__main__':
 
         # NOTE NEW: total time and episode summary (TO, trajectories violating the constraints, training)
         print(f'  {"episode done":<24}{time.time()-time_start_init:8.0f} s from the start', flush=True)
-        print_episode(sf, TO_step_cost, TO_states, X_ws, critic_losses, actor_losses, g_means, int(n_updates), alm_lambda, alm_rho)
+        print_episode(sf, viol_TO, viol_ws, cost_TO, nan_TO, critic_losses, actor_losses, g_means, int(n_updates), alm_lambda, alm_rho)
 
         if update_step_counter >= conf.NUPDATES:
             break
