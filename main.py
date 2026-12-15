@@ -187,7 +187,6 @@ if __name__ == '__main__':
             if bool(jnp.all(success_plot)):
                 break
         conf.init_states_sim = [jnp.append(q, 0.0) for q in q_plot]          # state = [q, t0 = 0]
-        print('[init] Evaluation initial states ready (IK on the plane)', flush=True)                         # NOTE NEW: debug
 
 
     TrOpPlot =  TO_JAX(env_TO, conf)                        # Initialize Trajectory Optimization class for plotting
@@ -276,7 +275,6 @@ if __name__ == '__main__':
         critic_state: TrainStateC,
         observations: jnp.ndarray,
         alm_lambda: jnp.ndarray,        # Lagrange multipliers of the inequalities
-        alm_mu: jnp.ndarray,            # Lagrange multipliers of the equalities
         alm_rho: float,                 # AL penalty
         ):
         """Update the actor network parameters."""
@@ -298,36 +296,29 @@ if __name__ == '__main__':
             tau = actor.apply(params, observations)
             loss = (dcritic_da @ tau[:, :, None]).squeeze() + jax.vmap(env_TO.cost_tau_func_wrapped)(observations, tau).squeeze()
 
-            g_mean = jnp.zeros_like(alm_lambda)               # placeholders (used if CACTO_ALM / HAS_EQ are off)
-            h_mean = jnp.zeros_like(alm_mu)
+            g_mean = jnp.zeros_like(alm_lambda)               # placeholder (used if CACTO_ALM is off)
 
             if conf.CACTO_ALM:
-                # AL terms for the inequalities
                 state_next = jax.vmap(env_TO.dynamics_tau_func_wrapped)(observations, tau)
-                g = jnp.maximum(0.0, jax.vmap(env_TO.constraint_func_wrapped)(state_next)) # violation
-
-                loss = loss + g @ alm_lambda + 0.5 * alm_rho * jnp.sum(g*g, axis=1) # ALM loss term
-                g_mean = jnp.mean(g, axis=0) # mean violation per constraint
+                g = jax.vmap(env_TO.constraint_func_wrapped)(state_next)                                        # inequalities of the TO (batch, n_ineq)
 
                 if HAS_EQ:
-                    # AL terms for the equalities
-                    h = jax.vmap(env_TO.eq_constraint_func_wrapped)(state_next).reshape(observations.shape[0], -1)   # (batch, n_eq)
-            
-                    loss = loss + h @ alm_mu + 0.5 * alm_rho * jnp.sum(h*h, axis=1)
-                    h_mean = jnp.mean(h, axis=0)              # mean (signed) violation per equality
+                    # equalities as band |h| <= eps (two inequalities each), appended to the inequalities
+                    g = jnp.concatenate([g, jax.vmap(env_TO.eq_band_constraint_func_wrapped)(state_next)], axis=1)  # (batch, n_ineq + 2*n_eq)
 
-            else:
-                g_mean = jnp.zeros_like(alm_lambda) # placeholder for mean violation per constraint (same shape as the multipliers)
- 
-            return loss.mean(), (g_mean, h_mean) 
+                g = jnp.maximum(0.0, g)                                                                          # violation
+                loss = loss + g @ alm_lambda + 0.5 * alm_rho * jnp.sum(g*g, axis=1)                             # ALM loss term
+                g_mean = jnp.mean(g, axis=0)                                                                     # mean violation per constraint
+
+            return loss.mean(), g_mean
 
         # Compute loss and gradients
-        (actor_loss_value, (g_mean, h_mean)), grads = jax.value_and_grad(actor_loss, has_aux=True)(actor_state.params)
+        (actor_loss_value, g_mean), grads = jax.value_and_grad(actor_loss, has_aux=True)(actor_state.params)
 
         # Apply gradient update
         actor_state = actor_state.apply_gradients(grads=grads)
 
-        return actor_state, actor_loss_value, g_mean, h_mean
+        return actor_state, actor_loss_value, g_mean
     
 
     def sample_ICS(n, key):
@@ -529,7 +520,7 @@ if __name__ == '__main__':
         """One update step: sample a minibatch, update critic and actor, and (if CACTO_ALM) update lambda and rho."""
 
         # NOTE NEW: carry now includes the ALM multipliers and penalty
-        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho) = carry 
+        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho) = carry 
 
         # Mask: whether this step is active
         do_update = step_idx < n_updates
@@ -537,7 +528,7 @@ if __name__ == '__main__':
         def do_update_fn(carry):
 
             # NOTE NEW: carry now includes the ALM multipliers and penalty
-            (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho) = carry
+            (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho) = carry
 
             key, subkey = jax.random.split(key)
 
@@ -548,22 +539,22 @@ if __name__ == '__main__':
             critic_state, critic_loss = update_critic( critic_state, state_b, state_next_b, rtg_b, dVdx_b, d_b)
 
             # NOTE NEW: the actor receives the current lambda and rho and returns the mean violation of the minibatch
-            actor_state, actor_loss, g_mean, h_mean = update_actor(actor_state, critic_state, state_b, alm_lambda, alm_mu, alm_rho)
+            actor_state, actor_loss, g_mean = update_actor(actor_state, critic_state, state_b, alm_lambda, alm_rho)
 
             if conf.CACTO_ALM:
                 # dual update after every minibatch
                 alm_lambda = jnp.clip(alm_lambda + conf.eta_lambda * alm_rho * g_mean, 0.0, conf.lambda_max)   # inequalities: lambda >= 0
-                alm_mu = jnp.clip(alm_mu + conf.eta_lambda * alm_rho * h_mean, -conf.lambda_max, conf.lambda_max)  # equalities: free sign (clip between -lambda_max and lambda_max)
-                max_viol = jnp.maximum(jnp.max(g_mean), jnp.max(jnp.abs(h_mean)))                              # largest violation
+                max_viol = jnp.max(g_mean)                                                                       # largest (mean) violation
                 alm_rho = jnp.where(max_viol > conf.viol_tol, jnp.minimum(conf.rho_growth * alm_rho, conf.rho_max), alm_rho)
 
-            return (key, actor_state, critic_state, buffer, n_updates, saved, offset,alm_lambda, alm_mu, alm_rho), (critic_loss, actor_loss) # NOTE NEW returnoign alm_lambda and alm_rho in the carry
+            # NOTE NEW: g_mean returned for the log (actor violation during the training)
+            return (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho), (critic_loss, actor_loss, g_mean) # NOTE NEW returnoign alm_lambda and alm_rho in the carry
 
         def skip_update_fn(carry):
-            return carry, (jnp.zeros(3), 0.0)   # NOTE NEW: critic loss is now [total, value, gradient]
+            return carry, (jnp.zeros(3), 0.0, jnp.zeros_like(carry[7]))   # NOTE NEW: critic loss is now [total, value, gradient]; carry[7] = alm_lambda
 
         new_carry, losses = jax.lax.cond(do_update, do_update_fn, skip_update_fn, carry)
-        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho) = new_carry # NOTE NEW: returning alm_lambda and alm_rho in the carry
+        (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho) = new_carry # NOTE NEW: returning alm_lambda and alm_rho in the carry
 
         # Store the actor params only at the save steps (global update index multiple of SAVE_INT)
         is_save = do_update & ((offset + step_idx) % SAVE_INT == 0)
@@ -576,7 +567,7 @@ if __name__ == '__main__':
         )
 
         # NOTE NEW: return the updated ALM multipliers and penalty
-        return (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho), losses
+        return (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho), losses
 
     @partial(jax.jit, static_argnames=("MAX_UPDATES",))
     def run_all_updates_jit(
@@ -586,25 +577,25 @@ if __name__ == '__main__':
         buffer,
         n_updates,
         offset,
-        alm_lambda,        
-        alm_mu,
-        alm_rho,           
+        alm_lambda,
+        alm_rho,
         MAX_UPDATES,
     ):
         """Run all the updates of one CACTO cycle in a single compiled scan."""
         # Buffer of the actor params to be saved (N_SLOTS copies instead of MAX_UPDATES)
         saved = jax.tree.map(lambda p: jnp.zeros((N_SLOTS,) + p.shape, p.dtype), actor_state.params)
 
-        init = (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_mu, alm_rho)
+        init = (key, actor_state, critic_state, buffer, n_updates, saved, offset, alm_lambda, alm_rho)
 
         steps = jnp.arange(MAX_UPDATES)
 
-        final_carry, (critic_losses, actor_losses) = jax.lax.scan(one_update_step, init, steps)
+        final_carry, (critic_losses, actor_losses, g_means) = jax.lax.scan(one_update_step, init, steps)
 
-        key, actor_state, critic_state, buffer, n_updates, saved, _, alm_lambda, alm_mu, alm_rho = final_carry 
+        key, actor_state, critic_state, buffer, n_updates, saved, _, alm_lambda, alm_rho = final_carry
 
         # lambda and rho returned so that they persist to the next CACTO cycle
-        return (key, actor_state, critic_state, buffer, n_updates, alm_lambda, alm_mu, alm_rho), (critic_losses, actor_losses), saved
+        # NOTE NEW: g_means = mean actor violation of each minibatch (MAX_UPDATES, n_constraints), for the log
+        return (key, actor_state, critic_state, buffer, n_updates, alm_lambda, alm_rho), (critic_losses, actor_losses, g_means), saved
     
     # End new code
 
@@ -675,7 +666,6 @@ if __name__ == '__main__':
     # Initialize networks
     actor, critic, std_critic, actor_state, critic_state, std_critic_state = create_networks(conf, seed=seed)  
     save_weights(conf.NNs_path, actor_state.params, N_try, 0)
-    print(f'[init] Networks created ({time.time()-time_start_init_all:.1f} s from start)', flush=True)   # NOTE NEW: debug
 
     # Plot reward function
     if plot_flag:
@@ -687,7 +677,9 @@ if __name__ == '__main__':
     # Initialize Lagrange multipliers and penalty for ALM (if CACTO_ALM is enabled)
     if conf.CACTO_ALM:
         # Initialize Lagrange multipliers and penalty for ALM
-        n_constraints = env_TO.constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0] 
+        n_constraints = env_TO.constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0]
+        if HAS_EQ:
+            n_constraints += env_TO.eq_band_constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0]   # + band of the equalities (actor only)
         alm_lambda = jnp.full((n_constraints,), conf.lambda_init)
         alm_rho = jnp.array(conf.rho_init)
 
@@ -696,35 +688,98 @@ if __name__ == '__main__':
         alm_lambda = jnp.zeros((1,))
         alm_rho = jnp.array(0.0)
 
-    # ALM case with equality constraints: initialize Lagrange multipliers for equalities
-    if conf.CACTO_ALM and HAS_EQ:
-        n_eq = jnp.atleast_1d(env_TO.eq_constraint_func_wrapped(jnp.zeros(conf.nb_state))).shape[0]
-        alm_mu = jnp.full((n_eq,), conf.mu_init)
-    else:
-        alm_mu = jnp.zeros((1,))
-
     # Initialize TO
     start = time.time()
     n_TO_U = conf.EP_UPDATE
     MAX_UPDATES = int(max(conf.UPDATE_LOOPS))
 
     # Dummy calls to force JIT compilation before the training loop
-    print('[init] Compiling the TO (uniform sampling)...', flush=True)                                # NOTE NEW: debug
     jax.block_until_ready(TrOpU.TO_System_Solve(jnp.zeros((n_TO_U, conf.nb_state)), jnp.zeros((n_TO_U, conf.NSTEPS, conf.nb_action)), jnp.ones(n_TO_U), maxiter=conf.maxiter, psd_delta=conf.psd_delta))
-    t_TO_comp = time.time() - start
-    print(f'[init] TO compiled and run once: {t_TO_comp:.1f} s', flush=True)                           # NOTE NEW: debug
     TrOpU.create_TO_ws(jnp.zeros((n_TO_U, conf.nb_state)), actor.apply, actor_state.params, init=update_step_counter)
-    print(f'[init] Warm-start rollout compiled: {time.time()-start-t_TO_comp:.1f} s', flush=True)       # NOTE NEW: debug
     if BICS_factor > 0:
         n_TO_B = int(n_TO_U*BICS_factor/conf.quant_maxiter)
         TrOpB.TO_System_Solve(jnp.zeros((n_TO_B, conf.nb_state)), jnp.zeros((n_TO_B, conf.NSTEPS, conf.nb_action)), jnp.ones(n_TO_B), maxiter=conf.maxiter_ws, psd_delta=conf.psd_delta)
         TrOpB.create_TO_ws(jnp.zeros((n_TO_B, conf.nb_state)), actor.apply, actor_state.params, init=1)           
-    print('Elapsed time TO init: ', time.time()-start)
+    print(f'Init: TO and warm-start rollout compiled ({time.time()-start:.1f} s)', flush=True)   # NOTE NEW
+
+    # NOTE NEW: progress of the episode, one line per phase (as the original prints: what has just been done and how long it took)
+    def print_phase(txt, t0, extra=''):
+        """Print the phase just completed, its time from t0 and optional extra info."""
+        print(f'  {txt:<24}{time.time()-t0:8.2f} s' + (f'   ({extra})' if extra else ''), flush=True)
+
+    # NOTE NEW: episode summary, printed at the end of every episode
+    def print_episode(sf, TO_step_cost, TO_states, X_ws, critic_losses, actor_losses, g_means, n_updates, alm_lambda, alm_rho):
+        """Print the episode summary: TO result, trajectories violating the constraints and training (losses, actor violation, ALM)."""
+
+        print('', flush=True)
+
+        ok = jnp.asarray(sf != 0)                                                                           # solved TO (n_TO,)
+        n_TO, n_ok = ok.shape[0], int(ok.sum())
+
+        if not conf.CACTO_ALM:
+            print(f'TO:  {n_ok}/{n_TO} solved\n', flush=True)
+        else:
+            thr = conf.constraints_threshold
+            unit = getattr(env_TO, 'constraint_unit', '')                                                   # unit of the constraints ('' if not defined)
+            groups = getattr(env_TO, 'constraint_groups', {'constraints': (0, alm_lambda.shape[0])})        # default: a single group with all the constraints
+            names = list(groups.keys())
+
+            def group_violation(X):
+                """Max violation of each trajectory, per constraint group (n, n_groups). Equalities as [h, -h]: real violation, no band."""
+                g = jax.vmap(jax.vmap(env_TO.constraint_func_wrapped))(X)                                   # (n, N+1, n_ineq)
+                if HAS_EQ:
+                    h = jax.vmap(jax.vmap(env_TO.eq_constraint_func_wrapped))(X).reshape(X.shape[0], X.shape[1], -1)   # (n, N+1, n_eq)
+                    g = jnp.concatenate([g, h, -h], axis=2)                                                 # same order of the actor constraints
+                v = jnp.max(jnp.maximum(g, 0.0), axis=1)                                                    # max over the nodes (n, n_constraints)
+                return jnp.stack([jnp.max(v[:, a:b], axis=1) for a, b in groups.values()], axis=1)
+
+            # TO: why the failed TO failed (a TO can fail for more than one reason)
+            viol_TO, viol_ws = group_violation(TO_states), group_violation(X_ws)
+            fail_viol = int(jnp.sum(~ok & (jnp.max(viol_TO, axis=1) >= thr)))
+            fail_cost = int(jnp.sum(~ok & (jnp.sum(TO_step_cost, axis=1) >= conf.max_cost)))
+            fail_nan = int(jnp.sum(~ok & jnp.any(jnp.isnan(TO_states), axis=(1, 2))))
+            print(f'TO:  {n_ok}/{n_TO} solved   (failed: {fail_viol} for constraints, {fail_cost} for cost, {fail_nan} NaN)\n', flush=True)
+
+            # Number of trajectories over the threshold, per group
+            w = max(max(len(n) for n in names), 5) + 3                                                      # column width
+            print(f'Trajectories violating a constraint (> {thr:g}{" " + unit if unit else ""}):', flush=True)
+            print(f'{"":16}' + ''.join(f'{n:>{w}}' for n in names), flush=True)
+            for label, v, sel in [('TO solved', viol_TO, ok), ('TO failed', viol_TO, ~ok), ('warm start', viol_ws, jnp.ones_like(ok))]:
+                print(f'  {label:14}' + ''.join(f'{int(jnp.sum(sel & (v[:, k] > thr))):>{w}d}' for k in range(len(names))), flush=True)
+            print('', flush=True)
+
+        # Training: mean of the first and of the last 10% of the updates (only the first n_updates entries of the scan are real updates)
+        if n_updates > 0:
+            n_win = max(1, n_updates // 10)
+            start_end = lambda l: (jnp.mean(l[:n_win], axis=0), jnp.mean(l[n_updates-n_win:n_updates], axis=0))
+            c0, c1 = start_end(critic_losses[:, 0])                                                         # critic_losses: [total, value, gradient]
+            a0, a1 = start_end(actor_losses)
+            print(f'Training ({n_updates} updates, start -> end):', flush=True)
+            print(f'  critic loss        {float(c0):.3g} -> {float(c1):.3g}', flush=True)
+            print(f'  actor loss         {float(a0):.3g} -> {float(a1):.3g}', flush=True)
+
+            if conf.CACTO_ALM:
+                # Actor violation (one step from the buffer states), max over the constraints of each group
+                v0, v1 = start_end(g_means)                                                                 # (n_constraints,)
+                labels = list(names)
+                if HAS_EQ:
+                    # the band of the equalities is the last group
+                    labels[-1] += f' (beyond ±{conf.plane_eps:g}{" " + unit if unit else ""})'
+                cells = ' | '.join(f'{n} {float(jnp.max(v0[a:b])):.3g} -> {float(jnp.max(v1[a:b])):.3g}' for n, (a, b) in zip(labels, groups.values()))
+                print(f'  actor violation    {cells}{"   [" + unit + "]" if unit else ""}', flush=True)
+
+        # Actor ALM: penalty and multipliers, one row per group
+        if conf.CACTO_ALM:
+            print(f'  ALM       rho {float(alm_rho):.3g}', flush=True)
+            wn = max(len(n) for n in names)
+            for i, (n, (a, b)) in enumerate(groups.items()):
+                head = 'lambda' if i == 0 else ''
+                print(f'  {head:10}{n:<{wn}}  ' + ''.join(f'{float(l):7.3g}' for l in alm_lambda[a:b]), flush=True)
 
     # Start training
     time_start_init = time.time()
     for ep in range(conf.NLOOPS): 
-        print('#### EPISODE {} ####'.format(ep))
+        print(f'\n{"="*20} EPISODE {ep} {"="*20}', flush=True)   # NOTE NEW
 
         if plot_flag:
             # Plot trajectories with naive warmstart (stabilize controller in conf)
@@ -773,96 +828,21 @@ if __name__ == '__main__':
 
         # Create warmstart for the TO problem
         time_start = time.time()
-        X_ws, init_TO_controls, success_init_flag = TrOp.create_TO_ws(init_rand_state, actor.apply, actor_state.params, init=min(1,update_step_counter))   # NOTE NEW: X_ws kept for the debug print
-        print('Create init TO : ', time.time()-time_start)
+        X_ws, init_TO_controls, success_init_flag = TrOp.create_TO_ws(init_rand_state, actor.apply, actor_state.params, init=min(1,update_step_counter))   # NOTE NEW: X_ws kept for the log
+        jax.block_until_ready(init_TO_controls)                     # NOTE NEW: wait for the result, so that the time is correct
+        print_phase('warm start created', time_start)
 
         # Solve the TO problem
         time_start = time.time()
         TO_states, TO_controls, TO_ee_pos_arr, TO_step_cost, sf, dVdx = TrOp.TO_System_Solve(init_rand_state, init_TO_controls, NSTEPS_SH, maxiter=max_iter, psd_delta=conf.psd_delta)
-        print('Solve TO ({:.1f}) : '.format(sum(sf != 0)), time.time()-time_start)
-
-        # NOTE NEW: debug - why the TO fail (cost, constraint violation, NaN) and how much the warm start violates
-        if conf.CACTO_ALM:
-            def max_violation(X):
-                """Max constraint violation of each trajectory (n,): inequalities max(0, g) and |h| of the plane."""
-                g = jax.vmap(jax.vmap(env_TO.constraint_func_wrapped))(X)                                  # (n, N+1, n_ineq)
-                viol = jnp.max(jnp.maximum(g, 0.0), axis=(1, 2))
-                if HAS_EQ:
-                    h = jax.vmap(jax.vmap(env_TO.eq_constraint_func_wrapped))(X)                           # (n, N+1)
-                    viol = jnp.maximum(viol, jnp.max(jnp.abs(h.reshape(h.shape[0], -1)), axis=1))
-                return viol
-
-            def stats(v):
-                """'median .. | max ..' of a vector (NaN ignored)."""
-                return f'median {float(jnp.nanmedian(v)):<9.3g} max {float(jnp.nanmax(v)):.3g}'
-
-            n_TO = len(sf)
-            thr = conf.constraints_threshold
-            tot_cost = jnp.sum(TO_step_cost, axis=1)
-            viol_TO, viol_ws = max_violation(TO_states), max_violation(X_ws)
-            n_nan = int(jnp.sum(jnp.any(jnp.isnan(TO_states), axis=(1, 2))))
-            print(f'  [TO] solved {int(jnp.sum(sf != 0))}/{n_TO}  (cost < max_cost: {int(jnp.sum(tot_cost < conf.max_cost))} | '
-                  f'viol < {thr:g}: {int(jnp.sum(viol_TO < thr))} | NaN: {n_nan})', flush=True)
-            print(f'       cost                   {stats(tot_cost)}', flush=True)
-            unit = ' [mm]' if system_id == 'ulixarm' else ''                                               # NOTE NEW: ulixarm constraints are in mm
-            print(f'       max viol{unit:5}, TO      {stats(viol_TO)}', flush=True)
-            print(f'       max viol{unit:5}, warm st.{stats(viol_ws)}', flush=True)
-
-            # NOTE NEW: debug ulixarm - joint velocities of the successful TO and violation per constraint group (failed TO and warm start)
-            if system_id == 'ulixarm':
-                def row(v):
-                    """Vector printed as fixed-width columns."""
-                    return ' '.join(f'{float(a):6.2f}' for a in v)
-
-                ok = jnp.asarray(sf != 0)
-                if ok.any():
-                    u_abs = jnp.abs(jnp.asarray(TO_controls)[ok])                                          # (n_ok, N, nu)
-                    print(f'  [|u| of the solved TO, rad/s]    joints:  ' + ' '.join(f'{f"q{j+1}":>6}' for j in range(conf.nq)), flush=True)
-                    print(f'       max                                {row(u_abs.max(axis=(0, 1)))}', flush=True)
-                    print(f'       95th percentile                    {row(jnp.percentile(u_abs, 95, axis=(0, 1)))}', flush=True)
-                    print(f'       u_max                              {row(conf.u_max)}', flush=True)
-
-                def group_violation(X):
-                    """Max violation of each trajectory, per constraint group: dict name -> (n,)."""
-                    g = jnp.maximum(jax.vmap(jax.vmap(env_TO.constraint_func_wrapped))(X), 0.0)           # (n, N+1, 15)
-                    h = jnp.abs(jax.vmap(jax.vmap(env_TO.eq_constraint_func_wrapped))(X))                # (n, N+1)
-                    return {'obstacles': g[:, :, 0:3].max(axis=(1, 2)), 'wrist': g[:, :, 3:5].max(axis=(1, 2)),
-                            'joints': g[:, :, 5:].max(axis=(1, 2)), 'plane': h.max(axis=1)}
-
-                if (~ok).any():
-                    gv_TO, gv_ws = group_violation(TO_states), group_violation(X_ws)
-                    names = list(gv_TO.keys())
-                    print(f'  [violation per group]  cell = n. trajectories over {thr:g} mm / median of the max violation [mm]', flush=True)
-                    print(f'       {"":24}' + ''.join(f'{n:>18}' for n in names), flush=True)
-                    for label, gv, sel in [(f'failed TO ({int((~ok).sum())})', gv_TO, ~ok),
-                                           (f'warm start, failed TO', gv_ws, ~ok),
-                                           (f'warm start, all ({n_TO})', gv_ws, jnp.ones_like(ok))]:
-                        cells = ''.join(f'{f"{int(jnp.sum(gv[n][sel] > thr))} / {float(jnp.median(gv[n][sel])):.3g}":>18}' for n in names)
-                        print(f'       {label:24}' + cells, flush=True)
-
-                # NOTE NEW: debug ulixarm - can the solved TO cross an obstacle between two nodes? (constraints checked only at the nodes)
-                if ok.any():
-                    P_ee = jax.vmap(jax.vmap(env_TO.p_ee_jax_wrapped))(jnp.asarray(TO_states)[ok])               # EE positions (n_ok, N+1, 3)
-                    seg_valid = jnp.arange(P_ee.shape[1] - 1)[None, :] < (jnp.asarray(NSTEPS_SH)[ok][:, None] - 1)  # segments inside the horizon
-                    step = jnp.linalg.norm(P_ee[:, 1:, :2] - P_ee[:, :-1, :2], axis=2)                          # EE step on the plane (n_ok, N)
-                    s_int = jnp.linspace(0.0, 1.0, 11)[1:-1]                                                    # 9 points inside each segment
-                    pts = P_ee[:, :-1, None, :] + s_int[None, None, :, None] * (P_ee[:, 1:, None, :] - P_ee[:, :-1, None, :])   # (n_ok, N, 9, 3)
-                    ell = jax.vmap(jax.vmap(jax.vmap(env_TO.ellipses_jax)))(pts)                                # (n_ok, N, 9, 3), < 1 inside
-                    ell_min = jnp.where(seg_valid, jnp.min(ell, axis=(2, 3)), jnp.inf)                         # deepest point of each segment
-                    step_v = jnp.where(seg_valid, step, 0.0)
-                    print(f'  [obstacle crossing, solved TO]  EE step on the plane [cm]: max {100*float(jnp.max(step_v)):.2f} | '
-                          f'95th perc {100*float(jnp.percentile(step_v[seg_valid], 95)):.2f}', flush=True)
-                    # points checked along each straight segment between two nodes (EE path approximated as linear between the nodes)
-                    # a chord along a convex border is slightly inside -> two levels: inside (ellipse value < 0.9) and deep inside (< 0.5)
-                    for lev, txt in [(0.9, 'inside (ellipse value < 0.9)'), (0.5, 'deep inside (< 0.5)')]:
-                        seg_in = ell_min < lev
-                        print(f'       TO with a segment {txt:30}: {int(jnp.sum(jnp.any(seg_in, axis=1)))}/{int(ok.sum())} '
-                              f'(segments: {int(jnp.sum(seg_in))})', flush=True)
+        jax.block_until_ready(sf)
+        print_phase(f'TO solved ({int(jnp.sum(sf != 0))}/{len(sf)})', time_start)
 
         # Postprocess TO data
         time_start = time.time()
         state_arr, partial_reward_to_go_arr, state_next_rollout_arr, done_arr, rwrd_arr, RL_ee_pos_arr, dVdx_arr = jax.vmap(TrOp.postprocess_TO_data)(TO_states, TO_step_cost, TO_ee_pos_arr, dVdx)
-        print('Postprocess TO : ', time.time()-time_start)
+        jax.block_until_ready(dVdx_arr)
+        print_phase('TO data postprocessed', time_start)
 
         # Filter valid transition (remove unsuccess TO and out of the horizon transitions)
         time_start = time.time()
@@ -874,33 +854,8 @@ if __name__ == '__main__':
     
         # Update buffer
         buffer = buffer_add(buffer, data)
-        print('Store data     : ', time.time()-time_start)
-
-        # NOTE NEW: debug - Sobolev targets of the critic (dV/dx of the TO) added to the buffer in this episode
-        if data[3].shape[0] > 0:
-            dV_abs = jnp.abs(data[3][:, :conf.nb_state-1])                                                    # |dV/dq| (n_transitions, nq)
-            fmt_dv = lambda v: ' '.join(f'{float(a):9.3g}' for a in v)
-            print(f'  [dV/dx targets]  {dV_abs.shape[0]} transitions   joints: ' + ' '.join(f'{f"q{j+1}":>9}' for j in range(conf.nb_state-1)), flush=True)
-            print(f'       median |dV/dq|                         {fmt_dv(jnp.median(dV_abs, axis=0))}', flush=True)
-            print(f'       99th perc |dV/dq|                      {fmt_dv(jnp.percentile(dV_abs, 99, axis=0))}', flush=True)
-            print(f'       max |dV/dq|                            {fmt_dv(jnp.max(dV_abs, axis=0))}', flush=True)
-
-            # NOTE NEW: debug ulixarm - which constraint is active where the targets are huge (AL penalty term (mu + rho*g)*grad(g) in the co-state)
-            if conf.CACTO_ALM and system_id == 'ulixarm':
-                big_thr, act_thr = 1e3, -2.0                                                                  # act_thr [mm]: group active within 2 mm of the border
-                big = jnp.max(dV_abs, axis=1) > big_thr                                                       # huge target (n_transitions,)
-                g_tr = jax.vmap(env_TO.constraint_func_wrapped)(data[0])                                      # inequalities at the stored states (n, 15)
-                h_tr = jnp.abs(jax.vmap(env_TO.eq_constraint_func_wrapped)(data[0])).reshape(-1)              # |plane residual| (n,) [mm]
-                act = {'obstacles': jnp.any(g_tr[:, 0:3] > act_thr, axis=1), 'wrist': jnp.any(g_tr[:, 3:5] > act_thr, axis=1),
-                       'joints': jnp.any(g_tr[:, 5:] > act_thr, axis=1)}                                      # group active or almost active
-                act['no ineq.'] = ~(act['obstacles'] | act['wrist'] | act['joints'])                          # only the plane can give the huge term
-                print(f'  [huge dV/dx targets]  |dV/dq| > {big_thr:g}: {int(big.sum())}/{big.shape[0]} transitions   '
-                      f'cell = % of transitions with the group active (g > {act_thr:g} mm)', flush=True)
-                print(f'       {"":20}' + ''.join(f'{n:>11}' for n in act) + f'{"median |h| [mm]":>17}', flush=True)
-                for label, sel in [('huge targets', big), ('other targets', ~big)]:
-                    if sel.any():
-                        cells = ''.join(f'{100*float(jnp.mean(a[sel])):>10.0f}%' for a in act.values())
-                        print(f'       {label:20}' + cells + f'{float(jnp.median(h_tr[sel])):>17.3g}', flush=True)
+        jax.block_until_ready(buffer.storage)
+        print_phase('data stored in buffer', time_start)
 
         # Update actor-critic networks
         remaining = conf.NUPDATES - update_step_counter
@@ -916,64 +871,26 @@ if __name__ == '__main__':
         # (key, actor_state, critic_state, buffer, _), (critic_losses, actor_losses, actor_state_params) = run_all_updates_jit(key, actor_state, critic_state, buffer, n_updates, MAX_UPDATES=MAX_UPDATES)
         
         # NOTE NEW: run_all_updates_jit takes also the offset and returns only the actor params stored at the save steps
-        # I also added the alm_lambda, alm_mu and alm_rho to the carry and return values
-        (key, actor_state, critic_state, buffer, _, alm_lambda, alm_mu, alm_rho), (critic_losses, actor_losses), saved_params = run_all_updates_jit(
-            key, actor_state, critic_state, buffer, n_updates, offset, alm_lambda, alm_mu, alm_rho, MAX_UPDATES=MAX_UPDATES)
+        # I also added the alm_lambda and alm_rho to the carry and return values
+        (key, actor_state, critic_state, buffer, _, alm_lambda, alm_rho), (critic_losses, actor_losses, g_means), saved_params = run_all_updates_jit(
+            key, actor_state, critic_state, buffer, n_updates, offset, alm_lambda, alm_rho, MAX_UPDATES=MAX_UPDATES)
         update_step_counter += n_updates
         t_ac = time.time() - t_preup
-
-        # NOTE NEW: debug - critic and actor losses of this cycle (only the first n_updates entries of the scan are real updates)
-        if n_updates > 0:
-            n_win = max(1, int(n_updates) // 10)                                                             # window: 10% of the updates
-            c_l, a_l = critic_losses[:int(n_updates)], actor_losses[:int(n_updates)]          # c_l: (n_updates, 3) = [total, value, gradient]
-            line = lambda l: f'{float(jnp.mean(l[:n_win])):10.4g} -> {float(jnp.mean(l[-n_win:])):10.4g}   ({float(l[-1]):.4g})'
-            print(f'  [losses]  {int(n_updates)} updates   mean of the first 10% -> mean of the last 10% (last value)', flush=True)
-            print(f'       critic total          {line(c_l[:, 0])}', flush=True)
-            print(f'         value term (no w_S) {line(c_l[:, 1])}', flush=True)
-            print(f'         gradient term       {line(c_l[:, 2])}', flush=True)
-            print(f'       actor                 {line(a_l)}', flush=True)
-
-            # NOTE NEW: debug - V labels of the critic on the whole buffer, after this cycle's updates
-            # label = partial cost-to-go (TD(N)) + (1 - done) * V_target(x_next), as in update_critic
-            ns_b, n_buf = conf.nb_state, int(buffer.size)
-            s_buf = buffer.storage[:n_buf]
-            rtg_buf, done_buf = s_buf[:, ns_b], s_buf[:, 3*ns_b+1]
-            boot_buf = (1 - done_buf) * critic.apply(critic_state.target_params, s_buf[:, ns_b+1:2*ns_b+1]).reshape(-1)
-            lab_buf = rtg_buf + boot_buf
-            err_buf = (critic.apply(critic_state.params, s_buf[:, :ns_b]).reshape(-1) - lab_buf)**2           # value error per transition
-            fmt_l = lambda v: f'median {float(jnp.median(v)):8.3g} | 99th perc {float(jnp.percentile(v, 99)):8.3g} | max {float(jnp.max(v)):8.3g}'
-            print(f'  [V labels]  {n_buf} transitions in the buffer (label = cost-to-go TD(N) + (1-done)*V_target(x_next))', flush=True)
-            print(f'       label               {fmt_l(lab_buf)}', flush=True)
-            print(f'       cost-to-go part     {fmt_l(rtg_buf)}', flush=True)
-            print(f'       bootstrap part      {fmt_l(boot_buf)}   (done: {100*float(jnp.mean(done_buf)):.0f}%)', flush=True)
-            for thr in (50, 100, 500):
-                big_l = lab_buf > thr
-                print(f'       label > {thr:<4}        {int(big_l.sum()):6d} transitions | share of the value error: '
-                      f'{100*float(jnp.sum(jnp.where(big_l, err_buf, 0)) / jnp.maximum(jnp.sum(err_buf), 1e-12)):5.1f}%', flush=True)
-
-        if conf.CACTO_ALM:
-            # NOTE NEW: multipliers and penalty of the actor AL terms
-            fmt = lambda v: ' '.join(f'{float(a):7.2f}' for a in jnp.ravel(v))
-            print(f'  [actor ALM] rho {float(alm_rho):.2f}' + (f' | mu (plane) {fmt(alm_mu).strip()}' if HAS_EQ else ''), flush=True)
-            if system_id == 'ulixarm':
-                nq = conf.nq
-                print(f'       lambda obstacles      {fmt(alm_lambda[0:3])}', flush=True)
-                print(f'       lambda wrist j4, j5   {fmt(alm_lambda[3:5])}', flush=True)
-                print(f'       lambda q_min q1..q{nq}   {fmt(alm_lambda[5:5+nq])}', flush=True)
-                print(f'       lambda q_max q1..q{nq}   {fmt(alm_lambda[5+nq:5+2*nq])}', flush=True)
-            else:
-                print(f'       lambda   {fmt(alm_lambda)}', flush=True)
+        jax.block_until_ready(alm_rho)
+        print_phase('actor-critic updated', t_preup, f'{int(n_updates)} updates, total {int(update_step_counter)}')
 
         t_s = time.time()
+        saved_steps = []                                            # NOTE NEW: update steps of the saved actors (log)
         for s in range(int(n_updates)):
             if (offset+s) % conf.save_interval == 0:
-                print((offset+s), " : ", t_preup - time_start_init + s*t_ac/n_updates)
+                saved_steps.append(int(offset+s))
                 # NOTE OLD: params taken from the stacked array at the step s
                 # save_weights(conf.NNs_path, jax.tree.map(lambda x: x[s], actor_state_params), N_try, int(offset+s))
                 # NOTE NEW: params taken from the slot of the save buffer corresponding to the step s
                 save_weights(conf.NNs_path, jax.tree.map(lambda x: x[s // SAVE_INT], saved_params), N_try, int(offset+s))
                 #save_weights(conf.NNs_path,jax.tree_map(lambda x: x[s], actor_state_params), N_try, int(offset+s))
-        print('Saving time    : ', time.time()-t_s)
+        if saved_steps:
+            print_phase('actors saved', t_s, ', '.join(str(k) for k in saved_steps))
         
         # Update std-critic network
         t_stdc = 0 
@@ -981,12 +898,11 @@ if __name__ == '__main__':
             t_s = time.time()
             (key, std_critic_state, critic_state, buffer, _), std_critic_losses = run_all_stdc_updates_jit(key, std_critic_state, critic_state, buffer, n_updates, MAX_UPDATES=MAX_UPDATES)
             t_stdc += time.time()-t_s
-        
-        print(ep, 'TO problem solved: {}'.format(jnp.sum(success_mask)), 'ActorCritic time: {:3f} '.format(t_ac), 'STDCritic time: {:3f}'.format(t_stdc))
+            print_phase('std-critic updated', t_s)
     
         if plot_flag:    
             # Plot rollouts and state and control trajectories
-            print("System: {} - N_try = {}".format(system_id, N_try))
+            t_s = time.time()
 
             if system_id == 'ulixarm':
                 plot_fun.plot_critic_actor_ulixarm(critic.apply, critic_state.params, actor.apply, actor_state.params, update_step_counter)
@@ -994,13 +910,17 @@ if __name__ == '__main__':
             else:
                 plot_fun.plot_Critic_Value_function(critic.apply, critic_state.params, ep, system_id, name='V')
                 plot_fun.plot_traj_from_ICS_jax(jnp.array(conf.init_states_sim), actor.apply, actor_state.params, sub_name=ep, steps=conf.NSTEPS, maxiter=conf.maxiter, psd_delta=conf.psd_delta)
+            print_phase('plots saved', t_s)
+
+        # NOTE NEW: total time and episode summary (TO, trajectories violating the constraints, training)
+        print(f'  {"episode done":<24}{time.time()-time_start_init:8.0f} s from the start', flush=True)
+        print_episode(sf, TO_step_cost, TO_states, X_ws, critic_losses, actor_losses, g_means, int(n_updates), alm_lambda, alm_rho)
 
         if update_step_counter >= conf.NUPDATES:
             break
 
     time_end = time.time()
     print('Elapsed time: ', time_end-time_start_init)
-    print('Elapsed time all: ', time_end-time_start_init_all)
 
     if conf.profile:
         profiler.disable()

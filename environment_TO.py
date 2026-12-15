@@ -1076,7 +1076,13 @@ class UlixArm_CAMS:
         self.check_feasible_wrapped = jax.jit(self.check_feasible_jax)
         self.constraint_func_wrapped = jax.jit(self.ineq_constraint_jax)       # inequalities (name used by main.py and TO.py)
         self.eq_constraint_func_wrapped = jax.jit(self.eq_constraint_jax)      # equality (plane)
+        self.eq_band_constraint_func_wrapped = jax.jit(self.eq_band_constraint_jax)  # plane as band (two inequalities), only for the actor ALM
         self.ik_on_plane_wrapped = jax.jit(self.ik_on_plane_fun, static_argnames=("n_iter",))
+
+        # Constraint groups for the log of main.py: name -> (first, last+1) index in the actor constraints (15 inequalities + 2 of the plane band)
+        nq = self.nq
+        self.constraint_groups = {'obstacles': (0, 3), 'wrist': (3, 5), 'q_min': (5, 5+nq), 'q_max': (5+nq, 5+2*nq), 'plane': (5+2*nq, 7+2*nq)}
+        self.constraint_unit = 'mm'                                         # unit of the constraints (log only)
 
     
     @staticmethod
@@ -1178,6 +1184,12 @@ class UlixArm_CAMS:
         """Equality h(x) = 0: EE on the plane (normalized by l_z)."""
         p_ee, _ = self.fk(x)    # [m]
         return 1e3 * (p_ee[2] - self.conf.z0)    # [mm]
+
+    def eq_band_constraint_jax(self, x):
+        """Plane equality as band |h| <= plane_eps, i.e. two inequalities (2,) [mm]: h - eps <= 0 (EE above), -h - eps <= 0 (EE below). Used only by the actor ALM."""
+        h = self.eq_constraint_jax(x)                       # [mm], signed
+        eps = self.conf.plane_eps
+        return jnp.array([h - eps, -h - eps])
 
 
     # Pinocchio-based IK on the working plane (JAX)

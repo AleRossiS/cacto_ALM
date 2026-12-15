@@ -367,7 +367,6 @@ class PLOT():
         ax2.grid(True)
 
         plt.savefig('{}/N_try_{}/{}_{}_{}'.format(self.conf.Fig_path,self.N_try,name,init,sub_name))
-        print('ICS plot saved {}'.format(sum(sf == 1)))
         plt.close(fig)
         plt.close()
 
