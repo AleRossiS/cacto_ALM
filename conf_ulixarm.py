@@ -7,7 +7,7 @@ system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = (25000 * 7) + 1                                                        # Max NNs updates
+NUPDATES = (25000 * 5) + 1                                                        # Max NNs updates
 UPDATE_LOOPS = np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
 EP_UPDATE = 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
@@ -74,9 +74,9 @@ constraints_threshold = 2        # [mm] max violation of every constraint
 
 # Actor AL terms 
 lambda_init = 0.8         # [1/mm] Initial Lagrange multipliers of the inequalities 
-plane_eps = 1.0           # [mm] Actor ALM: plane as band |h| <= plane_eps (two inequalities); the TO keeps the equality
+plane_eps = 0.1           # [mm] Actor ALM: plane as band |h| <= plane_eps (two inequalities); the TO keeps the equality
 rho_init = 0.016          # [1/mm^2] Initial penalty 
-eta_lambda = 0.2          # Dual step size per update
+eta_lambda = 0.1          # Dual step size per update
 rho_growth = 1 + 1e-3      # Penalty growth per update
 lambda_max = 1e5          # [1/mm] Upper bound of the multipliers
 rho_max = 1e3             # [1/mm^2] Upper bound of the penalty
@@ -228,3 +228,6 @@ nb_MPC_step = 1
 
 # NOTE NEW: Added for lax.map() function
 MAP_BATCH_SIZE_TO = 300                                                                                            # Batch size for lax.map() function
+
+
+# {'test_n': 24, 'seed': 0, 'system_id': 'ulixarm', 'GPU_device': '1', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0, 'unif_f': 0}
