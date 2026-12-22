@@ -1,0 +1,352 @@
+Command: python3 main.py --system-id ulixarm --GPU-device 1 --plot-flag 1 --w-S=1e-2 --test-n 30 --seed 0
+Arguments: {'test_n': 30, 'seed': 0, 'system_id': 'ulixarm', 'GPU_device': '1', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0, 'unif_f': 0}
+Seed used: 0
+Init: TO and warm-start rollout compiled (4.2 s)
+
+==================== EPISODE 0 ====================
+  warm start created          0.00 s
+  TO solved (294/300)        14.16 s
+  TO data postprocessed       0.09 s
+  data stored in buffer       0.36 s
+  actor-critic updated       20.25 s   (1000 updates, total 1000)
+  actors saved                0.15 s   (0)
+  plots saved                14.45 s
+  episode done                  54 s from the start
+
+TO:  294/300 solved   (failed: 6 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed                5           0           0           0           2
+  warm start               0           0           0           0           0
+
+Training (1000 updates, start -> end):
+  critic loss        0.0702 -> 0.0482
+  actor loss         0.312 -> 0.0371
+  actor violation    obstacles 0.00468 -> 0.000245 | wrist 0.00771 -> 1.58e-05 | q_min 0 -> 0 | q_max 0.000414 -> 1.13e-05 | plane (beyond ±0.1 mm) 0.166 -> 0.00646   [mm]
+  ALM       rho 0.0162
+  lambda    obstacles      0.8    0.8    0.8
+            wrist          0.8    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.809  0.808
+
+==================== EPISODE 1 ====================
+  warm start created          2.14 s
+  TO solved (293/300)        12.22 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.24 s
+  actor-critic updated        4.44 s   (4000 updates, total 5000)
+  plots saved                 2.41 s
+  episode done                  76 s from the start
+
+TO:  293/300 solved   (failed: 7 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed                7           0           0           0           1
+  warm start               4           6          23          69         298
+
+Training (4000 updates, start -> end):
+  critic loss        0.0477 -> 0.0372
+  actor loss         0.0456 -> 0.0357
+  actor violation    obstacles 0.000467 -> 0.000199 | wrist 4.43e-05 -> 1.93e-05 | q_min 0 -> 0 | q_max 1.7e-05 -> 0 | plane (beyond ±0.1 mm) 0.01 -> 0.00453   [mm]
+  ALM       rho 0.0162
+  lambda    obstacles      0.8  0.801  0.801
+            wrist          0.8    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.817  0.814
+
+==================== EPISODE 2 ====================
+  warm start created          0.00 s
+  TO solved (279/300)        15.73 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.26 s
+  actor-critic updated        4.82 s   (7000 updates, total 12000)
+  actors saved                0.01 s   (5000, 10000)
+  plots saved                 2.48 s
+  episode done                 100 s from the start
+
+TO:  279/300 solved   (failed: 21 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed               21           0           0           0           2
+  warm start              69          38          87          29         293
+
+Training (7000 updates, start -> end):
+  critic loss        0.562 -> 0.565
+  actor loss         0.0368 -> 0.0295
+  actor violation    obstacles 0.000358 -> 0.000167 | wrist 2.96e-05 -> 4.22e-06 | q_min 0 -> 0 | q_max 0 -> 0 | plane (beyond ±0.1 mm) 0.00586 -> 0.00279   [mm]
+  ALM       rho 0.0162
+  lambda    obstacles      0.8  0.801  0.801
+            wrist          0.8    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.826  0.822
+
+==================== EPISODE 3 ====================
+  warm start created          0.00 s
+  TO solved (245/300)        18.15 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.26 s
+  actor-critic updated        6.65 s   (10000 updates, total 22000)
+  actors saved                0.01 s   (15000, 20000)
+  plots saved                 1.43 s
+  episode done                 127 s from the start
+
+TO:  245/300 solved   (failed: 55 for constraints, 1 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed               52           5           2           2           8
+  warm start              20         153          76          73         296
+
+Training (10000 updates, start -> end):
+  critic loss        0.998 -> 0.982
+  actor loss         0.0323 -> 0.0262
+  actor violation    obstacles 0.000462 -> 9.38e-05 | wrist 2.8e-05 -> 8.1e-06 | q_min 0 -> 0 | q_max 4.01e-06 -> 0 | plane (beyond ±0.1 mm) 0.00498 -> 0.00378   [mm]
+  ALM       rho 0.0162
+  lambda    obstacles      0.8  0.801  0.801
+            wrist          0.8    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.837  0.832
+
+==================== EPISODE 4 ====================
+  warm start created          0.00 s
+  TO solved (276/300)        14.68 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.26 s
+  actor-critic updated        8.47 s   (13000 updates, total 35000)
+  actors saved                0.01 s   (25000, 30000)
+  plots saved                 1.46 s
+  episode done                 152 s from the start
+
+TO:  276/300 solved   (failed: 24 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed               24           0           0           0           0
+  warm start              16          45           0          51         291
+
+Training (13000 updates, start -> end):
+  critic loss        0.975 -> 0.998
+  actor loss         0.0216 -> 0.0172
+  actor violation    obstacles 0.000229 -> 5.58e-05 | wrist 5.3e-05 -> 5e-06 | q_min 0 -> 0 | q_max 0 -> 0 | plane (beyond ±0.1 mm) 0.00314 -> 0.00242   [mm]
+  ALM       rho 0.0162
+  lambda    obstacles    0.801  0.802  0.801
+            wrist          0.8    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.848  0.843
+
+==================== EPISODE 5 ====================
+  warm start created          0.00 s
+  TO solved (277/300)        12.40 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.25 s
+  actor-critic updated        9.72 s   (15000 updates, total 50000)
+  actors saved                0.01 s   (35000, 40000, 45000)
+  plots saved                 6.19 s
+  episode done                 181 s from the start
+
+TO:  277/300 solved   (failed: 23 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed               23           0           0           0           6
+  warm start              41          38           0          37         246
+
+Training (15000 updates, start -> end):
+  critic loss        0.823 -> 0.695
+  actor loss         0.0157 -> -0.0258
+  actor violation    obstacles 9.24e-05 -> 0.000381 | wrist 9.95e-06 -> 1.04e-05 | q_min 0 -> 0 | q_max 0 -> 0 | plane (beyond ±0.1 mm) 0.00335 -> 0.00416   [mm]
+  ALM       rho 0.0163
+  lambda    obstacles    0.801  0.802  0.802
+            wrist          0.8    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.859  0.859
+
+==================== EPISODE 6 ====================
+  warm start created          0.00 s
+  TO solved (266/300)        18.94 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.26 s
+  actor-critic updated        9.73 s   (15000 updates, total 65000)
+  actors saved                0.01 s   (50000, 55000, 60000)
+  plots saved                 1.40 s
+  episode done                 212 s from the start
+
+TO:  266/300 solved   (failed: 34 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed               34           0           0           0           3
+  warm start              78          30           2           4         260
+
+Training (15000 updates, start -> end):
+  critic loss        0.413 -> 0.185
+  actor loss         -0.0145 -> -0.0365
+  actor violation    obstacles 0.000317 -> 0.000541 | wrist 9.59e-06 -> 5.64e-06 | q_min 0 -> 0 | q_max 0 -> 1.31e-06 | plane (beyond ±0.1 mm) 0.00416 -> 0.0033   [mm]
+  ALM       rho 0.0164
+  lambda    obstacles    0.803  0.803  0.802
+            wrist          0.8    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.874  0.879
+
+==================== EPISODE 7 ====================
+  warm start created          0.00 s
+  TO solved (288/300)        15.39 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.24 s
+  actor-critic updated        9.77 s   (15000 updates, total 80000)
+  actors saved                0.01 s   (65000, 70000, 75000)
+  plots saved                 3.70 s
+  episode done                 242 s from the start
+
+TO:  288/300 solved   (failed: 12 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed               11           0           0           0           2
+  warm start              70          22           0           0         144
+
+Training (15000 updates, start -> end):
+  critic loss        0.109 -> 0.0658
+  actor loss         0.0179 -> -0.00336
+  actor violation    obstacles 7.31e-05 -> 0.000175 | wrist 6.8e-05 -> 3.85e-06 | q_min 0 -> 0 | q_max 0 -> 0 | plane (beyond ±0.1 mm) 0.00825 -> 0.00497   [mm]
+  ALM       rho 0.0165
+  lambda    obstacles    0.804  0.803  0.802
+            wrist        0.801    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.899  0.907
+
+==================== EPISODE 8 ====================
+  warm start created          0.00 s
+  TO solved (282/300)        16.42 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.25 s
+  actor-critic updated        9.77 s   (15000 updates, total 95000)
+  actors saved                0.01 s   (80000, 85000, 90000)
+  plots saved                 1.72 s
+  episode done                 270 s from the start
+
+TO:  282/300 solved   (failed: 18 for constraints, 1 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed               18           0           0           1           2
+  warm start              29          27           0          22         227
+
+Training (15000 updates, start -> end):
+  critic loss        0.229 -> 0.198
+  actor loss         -0.00757 -> -0.0257
+  actor violation    obstacles 0.000233 -> 0.000157 | wrist 9.38e-06 -> 5.79e-06 | q_min 0 -> 0 | q_max 0 -> 0 | plane (beyond ±0.1 mm) 0.00473 -> 0.00499   [mm]
+  ALM       rho 0.0166
+  lambda    obstacles    0.805  0.803  0.803
+            wrist        0.801    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.925  0.929
+
+==================== EPISODE 9 ====================
+  warm start created          0.00 s
+  TO solved (296/300)        15.32 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.25 s
+  actor-critic updated        9.81 s   (15000 updates, total 110000)
+  actors saved                0.01 s   (95000, 100000, 105000)
+  plots saved                 2.75 s
+  episode done                 299 s from the start
+
+TO:  296/300 solved   (failed: 4 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed                4           0           0           0           0
+  warm start              16           4           0           5         260
+
+Training (15000 updates, start -> end):
+  critic loss        0.156 -> 0.0729
+  actor loss         -0.02 -> -0.0255
+  actor violation    obstacles 0.000538 -> 0.000802 | wrist 1.55e-05 -> 1.02e-05 | q_min 0 -> 0 | q_max 0 -> 0 | plane (beyond ±0.1 mm) 0.00384 -> 0.0033   [mm]
+  ALM       rho 0.0166
+  lambda    obstacles    0.809  0.804  0.804
+            wrist        0.801    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.941   0.94
+
+==================== EPISODE 10 ====================
+  warm start created          0.00 s
+  TO solved (295/300)        24.16 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.24 s
+  actor-critic updated        9.80 s   (15000 updates, total 125000)
+  actors saved                0.01 s   (110000, 115000, 120000)
+  plots saved                 3.99 s
+  episode done                 337 s from the start
+
+TO:  295/300 solved   (failed: 5 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed                5           0           0           0           0
+  warm start              38          19           0           1         167
+
+Training (15000 updates, start -> end):
+  critic loss        0.0551 -> 0.0215
+  actor loss         -0.0047 -> -0.0108
+  actor violation    obstacles 0.000348 -> 0.0004 | wrist 1.81e-05 -> 2.29e-05 | q_min 0 -> 0 | q_max 0 -> 4.36e-06 | plane (beyond ±0.1 mm) 0.00479 -> 0.00827   [mm]
+  ALM       rho 0.0167
+  lambda    obstacles     0.81  0.805  0.804
+            wrist        0.801    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.964  0.954
+
+==================== EPISODE 11 ====================
+  warm start created          0.00 s
+  TO solved (300/300)         7.94 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.24 s
+  actor-critic updated        0.66 s   (1 updates, total 125001)
+  actors saved                0.00 s   (125000)
+  plots saved                 3.42 s
+  episode done                 350 s from the start
+
+TO:  300/300 solved   (failed: 0 for constraints, 0 for cost, 0 NaN)
+
+Trajectories violating a constraint (> 2 mm):
+                   obstacles       wrist       q_min       q_max       plane
+  TO solved                0           0           0           0           0
+  TO failed                0           0           0           0           0
+  warm start              19           7           0           1         299
+
+Training (1 updates, start -> end):
+  critic loss        0.0233 -> 0.0233
+  actor loss         0.00303 -> 0.00303
+  actor violation    obstacles 0.00616 -> 0.00616 | wrist 0.000188 -> 0.000188 | q_min 0 -> 0 | q_max 0 -> 0 | plane (beyond ±0.1 mm) 0.00328 -> 0.00328   [mm]
+  ALM       rho 0.0167
+  lambda    obstacles     0.81  0.805  0.804
+            wrist        0.801    0.8
+            q_min          0.8    0.8    0.8    0.8    0.8
+            q_max          0.8    0.8    0.8    0.8    0.8
+            plane        0.964  0.954
+Elapsed time:  349.98056983947754
