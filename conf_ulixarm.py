@@ -74,11 +74,12 @@ constraints_threshold = 2        # [mm] max violation of every constraint
 
 # Actor AL terms 
 lambda_init = 0.8         # [1/mm] Initial Lagrange multipliers of the inequalities
-lambda_init_plane = 0.01  # [1/mm] Initial Lagrange multipliers of the plane band (actor only)
+lambda_init_equality = 0.01  # [1/mm] Initial Lagrange multipliers of the plane band (actor only)
 plane_eps = 0.1           # [mm] Actor ALM: plane as band |h| <= plane_eps (two inequalities); the TO keeps the equality
 rho_init = 0.016          # [1/mm^2] Initial penalty 
-eta_lambda = 0.005          # Dual step size per update
-rho_growth = 1 + 1e-3      # Penalty growth per update
+eta_lambda = 0.2          # Dual step size per update of the inequalities
+eta_lambda_equality = 0.002  # Dual step size per update of the plane band (actor only)
+rho_growth = 1 + 1e-3     # Penalty growth per update
 lambda_max = 1e5          # [1/mm] Upper bound of the multipliers
 rho_max = 1e3             # [1/mm^2] Upper bound of the penalty
 viol_tol = 0.5            # [mm] Violation (minibatch mean) above which rho grows 

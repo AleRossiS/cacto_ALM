@@ -543,7 +543,7 @@ if __name__ == '__main__':
 
             if conf.CACTO_ALM:
                 # dual update after every minibatch
-                alm_lambda = jnp.clip(alm_lambda + conf.eta_lambda * alm_rho * g_mean, 0.0, conf.lambda_max)   # inequalities: lambda >= 0
+                alm_lambda = jnp.clip(alm_lambda + alm_eta  * alm_rho * g_mean, 0.0, conf.lambda_max)   # inequalities: lambda >= 0
                 max_viol = jnp.max(g_mean)                                                                       # largest (mean) violation
                 alm_rho = jnp.where(max_viol > conf.viol_tol, jnp.minimum(conf.rho_growth * alm_rho, conf.rho_max), alm_rho)
 
@@ -682,9 +682,11 @@ if __name__ == '__main__':
             n_constraints += env_TO.eq_band_constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0]   # + band of the equalities (actor only)
             
         alm_lambda = jnp.full((n_constraints,), conf.lambda_init)
+        alm_eta = jnp.full((n_constraints,), conf.eta_lambda)                  # dual step size of each constraint
         if HAS_EQ:
             n_band = env_TO.eq_band_constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0]
-            alm_lambda = alm_lambda.at[-n_band:].set(conf.lambda_init_plane)   # the band starts from its own multiplier
+            alm_lambda = alm_lambda.at[-n_band:].set(conf.lambda_init_equality)   # the band starts from its own multiplier
+            alm_eta = alm_eta.at[-n_band:].set(conf.eta_lambda_equality)          # and has its own dual step size
 
         alm_rho = jnp.array(conf.rho_init)
 
