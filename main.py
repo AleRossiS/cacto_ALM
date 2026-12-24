@@ -680,7 +680,12 @@ if __name__ == '__main__':
         n_constraints = env_TO.constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0]
         if HAS_EQ:
             n_constraints += env_TO.eq_band_constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0]   # + band of the equalities (actor only)
+            
         alm_lambda = jnp.full((n_constraints,), conf.lambda_init)
+        if HAS_EQ:
+            n_band = env_TO.eq_band_constraint_func_wrapped(jnp.zeros(conf.nb_state)).shape[0]
+            alm_lambda = alm_lambda.at[-n_band:].set(conf.lambda_init_plane)   # the band starts from its own multiplier
+
         alm_rho = jnp.array(conf.rho_init)
 
     else: 
