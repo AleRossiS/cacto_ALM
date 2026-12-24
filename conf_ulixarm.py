@@ -64,7 +64,7 @@ TARGET_STATE = np.array([x_des, y_des])
 
 
 ''' --- Constrained TO and Actor parameters --- '''
-CACTO_ALM = 1               # 1: constraints as hard constraints in the TO (AL-iLQR); 0: soft penalties in the cost (original CACTO)
+CACTO_ALM = 0               # 1: constraints as hard constraints in the TO (AL-iLQR); 0: soft penalties in the cost (original CACTO)
 
 # Constrained TO parameters (constraints in mm)
 maxiter_al = 9                   # Max outer iterations of the Augmented Lagrangian (AL) loop
@@ -91,7 +91,7 @@ w_u = 1e2                                      # Control effort weight
 w_b = 1e4                                      # Control bound weight (barrier on u/u_max, active also with ALM)
 w_ob = 0 if CACTO_ALM else 5e6                 # Obstacle weight
 w_q = 0 if CACTO_ALM else 5e5                  # Joint limits and wrist weight
-w_z = 0 if CACTO_ALM else 5e6                  # Plane weight
+w_z = 0 if CACTO_ALM else 1e8                  # Plane weight
 cost_weights_running = np.array([w_d, w_peak, w_ob, w_q, w_z, w_u])   # Running cost weights vector
 
 ### SoftMax parameters
