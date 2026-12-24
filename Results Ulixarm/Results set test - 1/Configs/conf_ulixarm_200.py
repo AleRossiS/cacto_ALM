@@ -85,13 +85,13 @@ rho_max = 1e3             # [1/mm^2] Upper bound of the penalty
 viol_tol = 0.5            # [mm] Violation (minibatch mean) above which rho grows 
 
 ### Weights (rescaled from the single integrator: lengths ~50x smaller)
-w_d = 2.5e5                                    # Distance from target weight (single integrator: 100 x 50^2)
-w_peak = 5e5                                   # Target threshold weight
-w_u = 1e2                                      # Control effort weight
-w_b = 1e4                                      # Control bound weight (barrier on u/u_max, active also with ALM)
-w_ob = 0 if CACTO_ALM else 5e6                 # Obstacle weight
-w_q = 0 if CACTO_ALM else 5e5                  # Joint limits and wrist weight
-w_z = 0 if CACTO_ALM else 1e8                  # Plane weight
+w_d = 4e1                                    # Distance from target weight (single integrator: 100 x 50^2)
+w_peak = 5e1                                   # Target threshold weight
+w_u = 5e-1                                      # Control effort weight
+w_b = 1e1                                      # Control bound weight (barrier on u/u_max, active also with ALM)
+w_ob = 0 if CACTO_ALM else 5e2                 # Obstacle weight
+w_q = 0 if CACTO_ALM else 2e0                  # Joint limits and wrist weight
+w_z = 0 if CACTO_ALM else 5e1                  # Plane weight
 cost_weights_running = np.array([w_d, w_peak, w_ob, w_q, w_z, w_u])   # Running cost weights vector
 
 ### SoftMax parameters
