@@ -7,7 +7,7 @@ system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = (25000 * 4) + 1                                                        # Max NNs updates
+NUPDATES = (25000 * 6) + 1                                                        # Max NNs updates
 UPDATE_LOOPS = np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
 EP_UPDATE = 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
@@ -16,7 +16,7 @@ CRITIC_LEARNING_RATE = 5e-4                                                    #
 STD_CRITIC_LEARNING_RATE = 2*CRITIC_LEARNING_RATE                              # Learning rate for the std-critic network
 ACTOR_LEARNING_RATE = 6e-4                                                     # Learning rate for the policy network
 REPLAY_SIZE = 2**16                                                            # Size of the replay buffer
-BATCH_SIZE = 1024  # NOTE: was 2048                                                              # Size of the mini-batch 
+BATCH_SIZE = 2048  # NOTE: was 2048                                                              # Size of the mini-batch 
 
 # Set _steps_TD_N ONLY if MC not used
 MC = 0
@@ -89,7 +89,7 @@ w_u = 1e2                                      # Control effort weight
 w_b = 1e4                                      # Control bound weight (barrier on u/u_max, active also with ALM)
 w_ob = 0 if CACTO_ALM else 2e5                 # Obstacle weight
 w_q = 0 if CACTO_ALM else 5e4                  # Joint limits and wrist weight
-w_z = 0 if CACTO_ALM else 4e7                  # Plane weight
+w_z = 0 if CACTO_ALM else 1e7                  # Plane weight
 cost_weights_running = np.array([w_d, w_peak, w_ob, w_q, w_z, w_u])   # Running cost weights vector
 
 ### SoftMax parameters

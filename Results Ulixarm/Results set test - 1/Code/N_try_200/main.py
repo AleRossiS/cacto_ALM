@@ -287,7 +287,7 @@ if __name__ == '__main__':
         state_next = jax.vmap(env_TO.dynamics_tau_func_wrapped)(observations, tau)
         dcritic_dstate_next = jax.vmap(jax.grad(lambda s: critic.apply(critic_state.params, s).squeeze()))(state_next)[:, None, :]
     
-        ddyn_da = jax.vmap(jax.jacrev(env_TO.dynamics_tau_func_wrapped, argnums=1))(observations, tau)/conf.state_norm_arr[:,None]
+        ddyn_da = jax.vmap(jax.jacrev(env_TO.dynamics_tau_func_wrapped, argnums=1))(observations, tau) # /conf.state_norm_arr[:,None]
         
         dcritic_da = (dcritic_dstate_next @ ddyn_da).squeeze()[:, None, :]
 

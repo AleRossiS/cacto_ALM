@@ -5,136 +5,120 @@ Init: TO and warm-start rollout compiled (2.3 s)
 
 ==================== EPISODE 0 ====================
   warm start created          0.00 s
-  TO solved (300/300)         2.20 s
+  TO solved (300/300)         1.94 s
   TO data postprocessed       0.09 s
-  data stored in buffer       0.35 s
-  actor-critic updated       18.28 s   (1000 updates, total 1000)
+  data stored in buffer       0.36 s
+  actor-critic updated       20.92 s   (1000 updates, total 1000)
   actors saved                0.13 s   (0)
-  plots saved                12.86 s
-  episode done                  37 s from the start
+  plots saved                12.69 s
+  episode done                  39 s from the start
 
 TO:  300/300 solved
 
 Training (1000 updates, start -> end):
-  critic loss        0.502 -> 0.433
-  actor loss         0.0452 -> 0.0346
+  critic loss        0.323 -> 0.271
+  actor loss         0.0282 -> 0.0113
 
 ==================== EPISODE 1 ====================
-  warm start created          2.11 s
-  TO solved (300/300)         2.37 s
+  warm start created          2.06 s
+  TO solved (300/300)         2.29 s
   TO data postprocessed       0.00 s
   data stored in buffer       0.01 s
-  actor-critic updated        3.49 s   (4000 updates, total 5000)
-  plots saved                 1.79 s
-  episode done                  47 s from the start
+  actor-critic updated        4.11 s   (4000 updates, total 5000)
+  plots saved                 1.64 s
+  episode done                  50 s from the start
 
 TO:  300/300 solved
 
 Training (4000 updates, start -> end):
-  critic loss        0.32 -> 0.31
-  actor loss         0.0526 -> 0.0519
+  critic loss        0.217 -> 0.198
+  actor loss         0.0265 -> 0.0237
 
 ==================== EPISODE 2 ====================
   warm start created          0.00 s
-  TO solved (300/300)         2.36 s
+  TO solved (300/300)         2.35 s
   TO data postprocessed       0.00 s
   data stored in buffer       0.01 s
-  actor-critic updated        3.50 s   (7000 updates, total 12000)
+  actor-critic updated        4.43 s   (7000 updates, total 12000)
   actors saved                0.01 s   (5000, 10000)
-  plots saved                 1.64 s
-  episode done                  55 s from the start
+  plots saved                 1.69 s
+  episode done                  59 s from the start
 
 TO:  300/300 solved
 
 Training (7000 updates, start -> end):
-  critic loss        0.18 -> 0.162
-  actor loss         0.0626 -> 0.0596
+  critic loss        0.871 -> 1.4
+  actor loss         0.0241 -> -0.175
 
 ==================== EPISODE 3 ====================
   warm start created          0.00 s
-  TO solved (175/300)         2.55 s
-  TO data postprocessed       0.00 s
-  data stored in buffer       0.25 s
-  actor-critic updated        4.71 s   (10000 updates, total 22000)
-  actors saved                0.01 s   (15000, 20000)
-  plots saved                 1.87 s
-  episode done                  65 s from the start
-
-TO:  175/300 solved
-
-Training (10000 updates, start -> end):
-  critic loss        2.54 -> 2.26
-  actor loss         0.0893 -> 0.0476
-
-==================== EPISODE 4 ====================
-  warm start created          0.00 s
-  TO solved (300/300)         2.42 s
+  TO solved (300/300)         2.54 s
   TO data postprocessed       0.00 s
   data stored in buffer       0.01 s
-  actor-critic updated        5.92 s   (13000 updates, total 35000)
-  actors saved                0.01 s   (25000, 30000)
-  plots saved                 1.75 s
-  episode done                  75 s from the start
+  actor-critic updated        6.07 s   (10000 updates, total 22000)
+  actors saved                0.01 s   (15000, 20000)
+  plots saved                 1.79 s
+  episode done                  69 s from the start
 
 TO:  300/300 solved
 
-Training (13000 updates, start -> end):
-  critic loss        2.24 -> 2.33
-  actor loss         0.0441 -> -0.0287
+Training (10000 updates, start -> end):
+  critic loss        2.52 -> 3.26
+  actor loss         -0.124 -> -0.51
 
-==================== EPISODE 5 ====================
+==================== EPISODE 4 ====================
   warm start created          0.00 s
   TO solved (300/300)         2.40 s
   TO data postprocessed       0.00 s
   data stored in buffer       0.01 s
-  actor-critic updated        6.72 s   (15000 updates, total 50000)
+  actor-critic updated        7.76 s   (13000 updates, total 35000)
+  actors saved                0.01 s   (25000, 30000)
+  plots saved                 1.26 s
+  episode done                  81 s from the start
+
+TO:  300/300 solved
+
+Training (13000 updates, start -> end):
+  critic loss        1.69 -> 0.541
+  actor loss         -0.22 -> -0.19
+
+==================== EPISODE 5 ====================
+  warm start created          0.00 s
+  TO solved (300/300)         2.45 s
+  TO data postprocessed       0.00 s
+  data stored in buffer       0.01 s
+  actor-critic updated        8.82 s   (15000 updates, total 50000)
   actors saved                0.01 s   (35000, 40000, 45000)
-  plots saved                 2.01 s
-  episode done                  87 s from the start
+  plots saved                 1.63 s
+  episode done                  95 s from the start
 
 TO:  300/300 solved
 
 Training (15000 updates, start -> end):
-  critic loss        3.1 -> 7.29
-  actor loss         -0.0629 -> -0.796
+  critic loss        0.187 -> 0.13
+  actor loss         0.00681 -> -0.0354
 
 ==================== EPISODE 6 ====================
   warm start created          0.00 s
-  TO solved (300/300)         2.43 s
+  TO solved (300/300)         2.22 s
   TO data postprocessed       0.00 s
   data stored in buffer       0.01 s
-  actor-critic updated        6.77 s   (15000 updates, total 65000)
+  actor-critic updated        8.88 s   (15000 updates, total 65000)
   actors saved                0.01 s   (50000, 55000, 60000)
-  plots saved                 1.62 s
-  episode done                  98 s from the start
+  plots saved                 1.78 s
+  episode done                 108 s from the start
 
 TO:  300/300 solved
 
 Training (15000 updates, start -> end):
-  critic loss        31.7 -> 34.5
-  actor loss         -4.79 -> -11.7
+  critic loss        15.1 -> 19.3
+  actor loss         -3.2 -> -14.1
 
 ==================== EPISODE 7 ====================
   warm start created          0.00 s
-  TO solved (292/300)         2.41 s
+  TO solved (300/300)         2.31 s
   TO data postprocessed       0.00 s
-  data stored in buffer       0.25 s
-  actor-critic updated        6.78 s   (15000 updates, total 80000)
-  actors saved                0.01 s   (65000, 70000, 75000)
-  plots saved                 1.96 s
-  episode done                 110 s from the start
-
-TO:  292/300 solved
-
-Training (15000 updates, start -> end):
-  critic loss        77.2 -> 40.2
-  actor loss         -13.3 -> -19.4
-
-==================== EPISODE 8 ====================
-  warm start created          0.00 s
-  TO solved (295/300)         2.40 s
-  TO data postprocessed       0.00 s
-  data stored in buffer       0.24 s
+  data stored in buffer       0.01 s
 Traceback (most recent call last):
   File "/home/arossi/cacto_ALM/main.py", line 893, in <module>
     (key, actor_state, critic_state, buffer, _, alm_lambda, alm_rho), (critic_losses, actor_losses, g_means), saved_params = run_all_updates_jit(
