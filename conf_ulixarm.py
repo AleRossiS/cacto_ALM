@@ -102,6 +102,7 @@ soft_max_param = np.array([alpha_obs, alpha_peak])     # Soft parameters vector
 offset_cost_fun = 0                            # Reward/cost offset factor
 scale_cost_fun = 1e-5                          # Reward/cost scale factor
 cost_funct_param = np.array([offset_cost_fun, scale_cost_fun])
+t_plane = 5e-3                                 # Pseudo-Huber threshold of the plane cost [m] (NO ALM only)
 
 maxiter = 100                    # Max TO iterations
 max_cost = 1e3                   # Max TO cost

@@ -1140,7 +1140,9 @@ class UlixArm_CAMS:
         # Joint and wrist limits, plane constraint (NO ALM only: w_q = 0 and w_z = 0 with ALM)
         joints_cost = jnp.sum(((q - self.conf.q_center) / self.conf.q_range)**8)
         wrist_cost = jnp.sum(jax.nn.softplus(-self.alpha_obs * (z_wrist / self.conf.z_wrist_min - 1.0)) / self.alpha_obs)
-        plane_cost = (p_ee[2] - self.conf.z0)**2
+        
+        h, t = p_ee[2] - self.conf.z0, self.conf.t_plane            # distance from the plane and Huber threshold [m]
+        plane_cost = 2 * t**2 * (jnp.sqrt(1 + (h / t)**2) - 1)      # pseudo-Huber: ~ h^2 near the plane, ~ 2t|h| far from it
 
         # Control cost: effort + barrier on the velocity limits
         u_cost = jnp.sum(u**2 + self.conf.w_b * (u / self.conf.u_max)**8)
