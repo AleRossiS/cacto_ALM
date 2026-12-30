@@ -7,7 +7,7 @@ system_id = 'ulixarm'
 
 
 ''' --- CACTO parameters --- '''
-NUPDATES = (25000 * 5) + 1                                                        # Max NNs updates
+NUPDATES = (25000 * 4) + 1                                                        # Max NNs updates
 UPDATE_LOOPS = np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)  # NOTE: was np.clip(np.arange(1000, 500000, 3000), 0, 1.5e4)                # Number of updates of both critic and actor performed every EP_UPDATE episodes                                                                           
 EP_UPDATE = 300 #200                                                                # Number of episodes before updating critic and actor
 NLOOPS = len(UPDATE_LOOPS)                                                     # Number of algorithm loops
@@ -16,7 +16,7 @@ CRITIC_LEARNING_RATE = 5e-4                                                    #
 STD_CRITIC_LEARNING_RATE = 2*CRITIC_LEARNING_RATE                              # Learning rate for the std-critic network
 ACTOR_LEARNING_RATE = 6e-4                                                     # Learning rate for the policy network
 REPLAY_SIZE = 2**16                                                            # Size of the replay buffer
-BATCH_SIZE = 2048  # NOTE: was 2048                                                              # Size of the mini-batch 
+BATCH_SIZE = 1024  # NOTE: was 2048                                                              # Size of the mini-batch 
 
 # Set _steps_TD_N ONLY if MC not used
 MC = 0
@@ -73,25 +73,23 @@ penalty_update_rate = 3.0        # Growth factor of rho at each AL iteration
 constraints_threshold = 2        # [mm] max violation of every constraint 
 
 # Actor AL terms 
-lambda_init = 0.8         # [1/mm] Initial Lagrange multipliers of the inequalities
-lambda_init_equality = 0.01  # [1/mm] Initial Lagrange multipliers of the plane band (actor only)
-plane_eps = 0.1           # [mm] Actor ALM: plane as band |h| <= plane_eps (two inequalities); the TO keeps the equality
+lambda_init = 0.8         # [1/mm] Initial Lagrange multipliers of the inequalities 
+mu_init = 0.1             # [1/mm] Initial Lagrange multiplier of the equality (plane), free sign
 rho_init = 0.016          # [1/mm^2] Initial penalty 
-eta_lambda = 0.2          # Dual step size per update of the inequalities
-eta_lambda_equality = 0.002  # Dual step size per update of the plane band (actor only)
-rho_growth = 1 + 1e-3     # Penalty growth per update
+eta_lambda = 0.05          # Dual step size per update
+rho_growth = 1 + 1e-4      # Penalty growth per update
 lambda_max = 1e5          # [1/mm] Upper bound of the multipliers
 rho_max = 1e3             # [1/mm^2] Upper bound of the penalty
 viol_tol = 0.5            # [mm] Violation (minibatch mean) above which rho grows 
 
 ### Weights (rescaled from the single integrator: lengths ~50x smaller)
-w_d = 4e1                                    # Distance from target weight (single integrator: 100 x 50^2)
-w_peak = 5e1                                   # Target threshold weight
-w_u = 5e-1                                      # Control effort weight
-w_b = 1e1                                      # Control bound weight (barrier on u/u_max, active also with ALM)
-w_ob = 0 if CACTO_ALM else 5e2                 # Obstacle weight
-w_q = 0 if CACTO_ALM else 2e0                  # Joint limits and wrist weight
-w_z = 0 if CACTO_ALM else 5e1                  # Plane weight
+w_d = 2.5e5                                    # Distance from target weight (single integrator: 100 x 50^2)
+w_peak = 5e5                                   # Target threshold weight
+w_u = 1e2                                      # Control effort weight
+w_b = 1e4                                      # Control bound weight (barrier on u/u_max, active also with ALM)
+w_ob = 0 if CACTO_ALM else 2e5                 # Obstacle weight
+w_q = 0 if CACTO_ALM else 5e4                  # Joint limits and wrist weight
+w_z = 0 if CACTO_ALM else 4e7                  # Plane weight
 cost_weights_running = np.array([w_d, w_peak, w_ob, w_q, w_z, w_u])   # Running cost weights vector
 
 ### SoftMax parameters
@@ -232,4 +230,4 @@ nb_MPC_step = 1
 MAP_BATCH_SIZE_TO = 300                                                                                            # Batch size for lax.map() function
 
 
-# {'test_n': 24, 'seed': 0, 'system_id': 'ulixarm', 'GPU_device': '1', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0, 'unif_f': 0}
+# {'test_n': 12, 'seed': 0, 'system_id': 'ulixarm', 'GPU_device': '1', 'plot_flag': 1, 'w_S': 0.01, 'BICSf': 0, 'unif_f': 0}
