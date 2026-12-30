@@ -89,7 +89,7 @@ w_u = 5e3                                      # Control effort weight
 w_b = 2e2                                      # Control bound weight (barrier on u/u_max, active also with ALM)
 w_ob = 0 if CACTO_ALM else 5e6                 # Obstacle weight
 w_q = 0 if CACTO_ALM else 5e4                  # Joint limits and wrist weight
-w_z = 0 if CACTO_ALM else 1e6                  # Plane weight
+w_z = 0 if CACTO_ALM else 5e6                  # Plane weight
 cost_weights_running = np.array([w_d, w_peak, w_ob, w_q, w_z, w_u])   # Running cost weights vector
 
 ### SoftMax parameters
