@@ -16,7 +16,7 @@ CRITIC_LEARNING_RATE = 5e-4                                                    #
 STD_CRITIC_LEARNING_RATE = 2*CRITIC_LEARNING_RATE                              # Learning rate for the std-critic network
 ACTOR_LEARNING_RATE = 6e-4                                                     # Learning rate for the policy network
 REPLAY_SIZE = 2**16                                                            # Size of the replay buffer
-BATCH_SIZE = 2048  # NOTE: was 2048                                                              # Size of the mini-batch 
+BATCH_SIZE = 1024  # NOTE: was 2048                                                              # Size of the mini-batch 
 
 # Set _steps_TD_N ONLY if MC not used
 MC = 0
